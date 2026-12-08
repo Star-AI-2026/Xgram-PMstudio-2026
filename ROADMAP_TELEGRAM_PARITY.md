@@ -14,7 +14,7 @@ A checkbox means the capability has been implemented and verified in the applica
 - [~] Display name, username, profile photo, bio, verified mark and online/last-seen status.
 - [ ] First name/last name split, profile video, personal link, birthday, emoji status and profile music.
 - [ ] Device/session list, change phone number and account deletion.
-- [ ] Block users and submit abuse/spam reports.
+- [~] Block/unblock controls and abuse/spam reports are connected to new database tables; direct-chat/message/call/storage RLS enforcement and an administrator report-review queue are in code. Apply the block/report migration and deploy the legacy admin server route to use the review queue.
 - [~] Privacy controls for last seen, profile photo, bio and phone number; database migration and privacy-aware public profile view are in the repository. Apply the migration before using these controls.
 
 ## 2. Private chat and messaging
@@ -91,7 +91,8 @@ A checkbox means the capability has been implemented and verified in the applica
 - [ ] App lock, PIN, biometrics, two-step verification, recovery email and passkeys.
 - [ ] New-login alerts and active-session management.
 - [ ] Auto-delete, forwarding restrictions and privacy controls for phone, profile, online status, calls and group invites.
-- [ ] Block list, report workflow, anti-impersonation and connected-app permissions.
+- [~] Block list, report workflow and direct-chat enforcement are in code; admin review is available through the legacy server-side admin route. Apply migrations before activation.
+- [ ] Anti-impersonation controls and connected-app permissions.
 
 ## 12. Search
 - [~] Search message text across loaded chats.
@@ -145,7 +146,7 @@ A checkbox means the capability has been implemented and verified in the applica
 - [ ] AI group moderation, custom assistants and semantic search.
 
 ## 20. Administration and developer platform
-- [~] Existing admin console, role-aware server functions, audit/security foundation and admin tooling.
+- [~] Existing admin console, role-aware server functions, audit/security foundation and admin tooling; a user-report review queue and reports route have been added to the legacy admin surface.
 - [ ] Full moderation queue for reports/messages, bot management, subscriptions, payments and advertising.
 - [ ] Server-wide analytics, logs, access control, API rate limits and anti-bot/anti-spam.
 - [ ] Automated backups, tested restoration, infrastructure monitoring and operational alerts.
