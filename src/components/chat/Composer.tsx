@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Mic, Paperclip, Send, Square, X } from "lucide-react";
+import { BarChart3, Loader2, Mic, Paperclip, Send, Square, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ export function Composer({
   editing,
   onCancelEdit,
   disabled,
+  onCreatePoll,
 }: {
   onSend: (payload: { content: string; file?: File | undefined }) => Promise<void>;
   onTyping: () => void;
@@ -33,6 +35,7 @@ export function Composer({
   editing: Message | null;
   onCancelEdit: () => void;
   disabled?: boolean | undefined;
+  onCreatePoll?: (payload: { question: string; options: string[]; multiple: boolean; anonymous: boolean }) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [value, setValue] = useState("");
@@ -40,6 +43,12 @@ export function Composer({
   const [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptions, setPollOptions] = useState(["", ""]);
+  const [pollMultiple, setPollMultiple] = useState(false);
+  const [pollAnonymous, setPollAnonymous] = useState(false);
+  const [pollSending, setPollSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -87,6 +96,19 @@ export function Composer({
     } finally {
       setSending(false);
     }
+  };
+
+  const submitPoll = async () => {
+    const question = pollQuestion.trim();
+    const options = pollOptions.map((option) => option.trim()).filter(Boolean);
+    if (!question || options.length < 2 || options.length > 10 || !onCreatePoll || pollSending) return;
+    setPollSending(true);
+    try {
+      await onCreatePoll({ question, options, multiple: pollMultiple, anonymous: pollAnonymous });
+      setPollQuestion(""); setPollOptions(["", ""]); setPollMultiple(false); setPollAnonymous(false); setPollOpen(false);
+    } catch (error) {
+      toast.error("Poll could not be created", { description: (error as Error).message });
+    } finally { setPollSending(false); }
   };
 
   const startRecording = async () => {
@@ -184,6 +206,8 @@ export function Composer({
           </PopoverContent>
         </Popover>
 
+        {onCreatePoll ? <Button size="icon" variant="ghost" className="size-9 shrink-0" onClick={() => setPollOpen(true)} aria-label="Create poll"><BarChart3 className="size-5" /></Button> : null}
+
         <Button
           size="icon"
           variant="ghost"
@@ -238,6 +262,20 @@ export function Composer({
           </Button>
         )}
       </div>
+      <Dialog open={pollOpen} onOpenChange={setPollOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Create a poll</DialogTitle><DialogDescription>Ask a question and add at least two options.</DialogDescription></DialogHeader>
+          <label className="text-sm font-medium" htmlFor="poll-question">Question</label>
+          <input id="poll-question" value={pollQuestion} onChange={(event) => setPollQuestion(event.target.value)} maxLength={240} placeholder="What should we do?" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" />
+          <div className="space-y-2">
+            {pollOptions.map((option, index) => <div key={index} className="flex gap-2"><input value={option} onChange={(event) => setPollOptions((current) => current.map((item, i) => i === index ? event.target.value : item))} maxLength={120} placeholder={`Option ${index + 1}`} className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm" /><Button type="button" size="icon" variant="ghost" disabled={pollOptions.length <= 2} onClick={() => setPollOptions((current) => current.filter((_, i) => i !== index))}><X className="size-4" /></Button></div>)}
+            {pollOptions.length < 10 ? <Button type="button" size="sm" variant="outline" onClick={() => setPollOptions((current) => [...current, ""])}>Add option</Button> : null}
+          </div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollMultiple} onChange={(event) => setPollMultiple(event.target.checked)} /> Allow multiple answers</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollAnonymous} onChange={(event) => setPollAnonymous(event.target.checked)} /> Anonymous poll</label>
+          <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setPollOpen(false)}>Cancel</Button><Button onClick={() => void submitPoll()} disabled={!pollQuestion.trim() || pollOptions.filter((option) => option.trim()).length < 2 || pollSending}>{pollSending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}Create poll</Button></div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
