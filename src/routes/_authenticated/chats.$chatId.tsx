@@ -1071,6 +1071,7 @@ function ChatView() {
         />
       ) : null}
 
+      <div className="xgram-chat-content">
       {searchOpen ? (
         <div className="xgram-glass-subbar border-b border-border bg-card/60 px-3 py-2">
           <Input
@@ -1151,6 +1152,8 @@ function ChatView() {
           })
         )}
         <div ref={bottomRef} />
+      </div>
+
       </div>
 
       <Composer
