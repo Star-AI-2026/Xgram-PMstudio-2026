@@ -135,9 +135,24 @@ function ChatView() {
       if (result.error) throw result.error;
     }
 
+    // During a staged rollout the migration might not be applied yet. In that
+    // case keep the existing chat usable, but the Delete for me action will
+    // explicitly report that the migration is required.
+    let hiddenMessageIds = new Set<string>();
+    if (user) {
+      const hiddenResult = await supabase
+        .from("message_hidden_for")
+        .select("message_id")
+        .eq("user_id", user.id);
+      if (hiddenResult.error && !isProfilesPublicViewUnavailable(hiddenResult.error)) throw hiddenResult.error;
+      if (!hiddenResult.error) hiddenMessageIds = new Set((hiddenResult.data ?? []).map((row) => row.message_id));
+    }
+
     const chatRow = (chatRes.data as Chat | null) ?? null;
     const memberRows = (memberRes.data ?? []) as ChatMember[];
-    const messageRows = ((messageRes.data ?? []) as Message[]).reverse();
+    const messageRows = ((messageRes.data ?? []) as Message[])
+      .reverse()
+      .filter((message) => !hiddenMessageIds.has(message.id));
     setHasMoreMessages(messageRes.data?.length === 500);
 
     setChat(chatRow);
@@ -148,7 +163,7 @@ function ChatView() {
       setMessages(messageRows);
     } else {
       setMessages((previous) => {
-        const byId = new Map(previous.map((message) => [message.id, message]));
+        const byId = new Map(previous.filter((message) => !hiddenMessageIds.has(message.id)).map((message) => [message.id, message]));
         for (const message of messageRows) byId.set(message.id, message);
         return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
       });
@@ -216,7 +231,19 @@ function ChatView() {
         .limit(100);
       if (error) throw error;
 
-      const olderRows = ((data ?? []) as Message[]).reverse();
+      let olderRows = ((data ?? []) as Message[]).reverse();
+      if (user) {
+        const hiddenResult = await supabase
+          .from("message_hidden_for")
+          .select("message_id")
+          .eq("user_id", user.id)
+          .in("message_id", olderRows.map((message) => message.id));
+        if (hiddenResult.error && !isProfilesPublicViewUnavailable(hiddenResult.error)) throw hiddenResult.error;
+        if (!hiddenResult.error) {
+          const hiddenIds = new Set((hiddenResult.data ?? []).map((row) => row.message_id));
+          olderRows = olderRows.filter((message) => !hiddenIds.has(message.id));
+        }
+      }
       setHasMoreMessages(data?.length === 100);
       if (!olderRows.length) {
         previousScrollHeightRef.current = null;
@@ -891,6 +918,28 @@ function ChatView() {
     else await load();
   };
 
+  const hideMessageForMe = async (message: Message) => {
+    if (!user) return;
+    const { error } = await supabase.from("message_hidden_for").insert({
+      message_id: message.id,
+      user_id: user.id,
+    });
+    if (error) {
+      if (isProfilesPublicViewUnavailable(error)) {
+        toast.error("Delete for me is not available yet", {
+          description: "Apply the message_hidden_for Supabase migration first.",
+        });
+      } else {
+        toast.error("Message could not be hidden", { description: error.message });
+      }
+      return;
+    }
+    setMessages((previous) => previous.filter((item) => item.id !== message.id));
+    setReactions((previous) => previous.filter((reaction) => reaction.message_id !== message.id));
+    setSelectedMessageIds((previous) => previous.filter((id) => id !== message.id));
+    toast.success("Message deleted for you");
+  };
+
   const pin = async (message: Message) => {
     const { error } = await supabase
       .from("messages")
@@ -1142,6 +1191,7 @@ function ChatView() {
                 onReply={setReplyTo}
                 onEdit={setEditing}
                 onDelete={(m) => void remove(m)}
+                onDeleteForMe={(m) => void hideMessageForMe(m)}
                 onPin={(m) => void pin(m)}
                 onReact={(m, emoji) => void react(m, emoji)}
                 onSave={(m) => void saveMessage(m)}
