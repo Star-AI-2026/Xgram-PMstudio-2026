@@ -1,7 +1,7 @@
 import { freshChannel } from "@/lib/realtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Phone, Search, Video, X, BadgeCheck, Share2, Images } from "lucide-react";
+import { ArrowLeft, Clock, Loader2, Phone, Search, Video, X, BadgeCheck, Share2, Images } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,15 @@ export const Route = createFileRoute("/_authenticated/chats/$chatId")({
 type Reaction = { id: string; message_id: string; user_id: string; emoji: string };
 type ActivityKind = "typing" | "recording";
 type Activity = { name: string; kind: ActivityKind; expires: number };
+type ScheduledMessage = {
+  id: string;
+  chat_id: string;
+  sender_id: string;
+  content: string | null;
+  attachment_name: string | null;
+  send_at: string;
+  status: string;
+};
 
 /** Live activity (typing / recording) is broadcast only — never stored in the database. */
 const ACTIVITY_TTL = 4500;
@@ -76,6 +85,8 @@ function ChatView() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [mediaFilter, setMediaFilter] = useState<"all" | "images" | "videos" | "audio" | "files">("all");
+  const [scheduledOpen, setScheduledOpen] = useState(false);
+  const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>([]);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [forwardMessages, setForwardMessages] = useState<Message[]>([]);
@@ -487,6 +498,74 @@ function ChatView() {
     await load();
   };
 
+  const scheduleMessage = async ({
+    content,
+    file,
+    silent,
+    sendAt,
+    replyTo: scheduledReplyTo,
+    onUploadProgress,
+  }: {
+    content: string;
+    file?: File;
+    silent: boolean;
+    sendAt: string;
+    replyTo: string | null;
+    onUploadProgress?: (percent: number) => void;
+  }) => {
+    if (!user) throw new Error("Sign in to schedule messages.");
+
+    let attachment: { path: string; name: string; type: string } | null = null;
+    if (file) attachment = await uploadMedia(file, user.id, { onProgress: onUploadProgress, maxRetries: 2 });
+
+    const { error } = await supabase.from("scheduled_messages").insert({
+      chat_id: chatId,
+      sender_id: user.id,
+      content: silent ? `${SILENT_MESSAGE_PREFIX}${content}` : (content || null),
+      attachment_url: attachment?.path ?? null,
+      attachment_type: attachment?.type ?? null,
+      attachment_name: attachment?.name ?? null,
+      reply_to: scheduledReplyTo,
+      send_at: sendAt,
+    });
+
+    if (error) {
+      if (attachment?.path) await removeMedia(attachment.path).catch(() => undefined);
+      throw error;
+    }
+    setReplyTo(null);
+  };
+
+  useEffect(() => {
+    if (!scheduledOpen || !user) return;
+    let active = true;
+    void supabase
+      .from("scheduled_messages")
+      .select("*")
+      .eq("chat_id", chatId)
+      .eq("status", "pending")
+      .order("send_at", { ascending: true })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          toast.error("Could not load scheduled messages", { description: error.message });
+          return;
+        }
+        setScheduledMessages((data ?? []) as ScheduledMessage[]);
+      });
+    return () => { active = false; };
+  }, [scheduledOpen, chatId, user?.id]);
+
+  const cancelScheduledMessage = async (item: ScheduledMessage) => {
+    const { error } = await supabase.from("scheduled_messages").delete().eq("id", item.id);
+    if (error) {
+      toast.error("Scheduled message could not be cancelled", { description: error.message });
+      return;
+    }
+    setScheduledMessages((current) => current.filter((message) => message.id !== item.id));
+    toast.success("Scheduled message cancelled.");
+  };
+
   const openForward = (items: Message[]) => {
     const eligible = items.filter((message) => !message.deleted_at);
     if (!eligible.length) {
@@ -734,6 +813,9 @@ function ChatView() {
         <Button size="icon" variant="ghost" className="size-9" onClick={() => setMediaOpen(true)} aria-label={t("chat.sharedMedia")}>
           <Images className="size-5" />
         </Button>
+        <Button size="icon" variant="ghost" className="size-9" onClick={() => setScheduledOpen(true)} aria-label="Scheduled messages" title="Scheduled messages">
+          <Clock className="size-5" />
+        </Button>
         <Button size="icon" variant="ghost" className="size-9" onClick={() => {
             if (!peer) {
               toast.error("Calls are only available in direct chats");
@@ -813,6 +895,30 @@ function ChatView() {
             </div>
           ) : (
             <p className="py-10 text-center text-sm text-muted-foreground">{t("chat.noSharedMedia")}</p>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={scheduledOpen} onOpenChange={setScheduledOpen}>
+        <DialogContent className="max-h-[80dvh] w-[calc(100vw-1rem)] overflow-hidden sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Scheduled messages</DialogTitle>
+            <DialogDescription>Pending messages are sent by the server, even when your browser is closed.</DialogDescription>
+          </DialogHeader>
+          {scheduledMessages.length ? (
+            <div className="scroll-slim max-h-[55dvh] space-y-2 overflow-y-auto overscroll-contain">
+              {scheduledMessages.map((item) => (
+                <div key={item.id} className="flex items-start gap-3 rounded-xl border border-border p-3">
+                  <Clock className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <p className="whitespace-pre-wrap break-words text-sm">{item.content?.replace(SILENT_MESSAGE_PREFIX, "") || item.attachment_name || "Attachment"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{new Date(item.send_at).toLocaleString()}</p>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => void cancelScheduledMessage(item)}>Cancel</Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="py-8 text-center text-sm text-muted-foreground">No pending scheduled messages in this chat.</p>
           )}
         </DialogContent>
       </Dialog>
@@ -903,6 +1009,7 @@ function ChatView() {
 
       <Composer
         onSend={send}
+        onScheduleMessage={scheduleMessage}
         onCreatePoll={createPoll}
         onTyping={broadcastTyping}
         onRecordingChange={handleRecordingChange}
