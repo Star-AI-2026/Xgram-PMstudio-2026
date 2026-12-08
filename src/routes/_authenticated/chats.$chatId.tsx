@@ -140,11 +140,17 @@ function ChatView() {
 
     setChat(chatRow);
     setMembers(memberRows);
-    setMessages((previous) => {
-      const byId = new Map(previous.map((message) => [message.id, message]));
-      for (const message of messageRows) byId.set(message.id, message);
-      return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
-    });
+    if (!chatRow || messageRows.length < 500) {
+      // A short page is the complete server result; replace cached/in-memory data
+      // so deleted, revoked or blocked conversations cannot leave stale messages visible.
+      setMessages(messageRows);
+    } else {
+      setMessages((previous) => {
+        const byId = new Map(previous.map((message) => [message.id, message]));
+        for (const message of messageRows) byId.set(message.id, message);
+        return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+      });
+    }
 
     const ids = Array.from(new Set(memberRows.map((m) => m.user_id)));
     let profileRows: Profile[] = [];
@@ -167,7 +173,7 @@ function ChatView() {
         ...previous.filter((reaction) => !refreshedMessageIds.has(reaction.message_id)),
         ...freshReactions,
       ]);
-    } else if (!messages.length) {
+    } else if (!chatRow || !messageRows.length) {
       setReactions([]);
     }
 
@@ -414,7 +420,7 @@ function ChatView() {
       return;
     }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, activity]);
+  }, [messages.length]);
 
   const otherMemberCount = useMemo(
     () => members.filter((m) => m.user_id !== user?.id).length,
