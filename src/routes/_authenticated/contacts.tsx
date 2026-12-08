@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, Loader2, MessageSquarePlus, Search } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Flag, Loader2, MessageSquarePlus, Search, ShieldBan, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useAuth } from "@/lib/auth";
 import { getOrCreateDirectChat } from "@/lib/xgram";
@@ -38,6 +41,11 @@ function ContactsPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set());
+  const [reportTarget, setReportTarget] = useState<ContactResult | null>(null);
+  const [reportReason, setReportReason] = useState<"spam" | "harassment" | "impersonation" | "inappropriate" | "other">("spam");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
   const requestId = useRef(0);
   const searchedQuery = useRef("");
 
@@ -62,6 +70,18 @@ function ContactsPage() {
       const data = await searchProfiles(term, user?.id ?? "");
       if (current !== requestId.current) return;
       setPeople(data);
+      if (user && data.length) {
+        const { data: blocks, error: blockError } = await supabase
+          .from("user_blocks")
+          .select("blocked_id")
+          .eq("blocker_id", user.id)
+          .in("blocked_id", data.map((person) => person.id));
+        if (blockError) throw blockError;
+        if (current !== requestId.current) return;
+        setBlockedIds(new Set((blocks ?? []).map((item) => item.blocked_id)));
+      } else {
+        setBlockedIds(new Set());
+      }
     } catch {
       if (current === requestId.current) setError(t("contacts.searchError"));
     } finally {
@@ -83,6 +103,49 @@ function ContactsPage() {
     window.addEventListener("xgram:resync", resync);
     return () => window.removeEventListener("xgram:resync", resync);
   }, [user?.id]);
+
+  const toggleBlock = async (person: ContactResult) => {
+    if (!user || busyId) return;
+    setBusyId(person.id);
+    const isBlocked = blockedIds.has(person.id);
+    const result = isBlocked
+      ? await supabase.from("user_blocks").delete().eq("blocker_id", user.id).eq("blocked_id", person.id)
+      : await supabase.from("user_blocks").insert({ blocker_id: user.id, blocked_id: person.id });
+    setBusyId(null);
+    if (result.error) {
+      toast.error(isBlocked ? "Could not unblock this user" : "Could not block this user", {
+        description: result.error.message,
+      });
+      return;
+    }
+    setBlockedIds((previous) => {
+      const next = new Set(previous);
+      if (isBlocked) next.delete(person.id);
+      else next.add(person.id);
+      return next;
+    });
+    toast.success(isBlocked ? "User unblocked" : "User blocked");
+  };
+
+  const submitReport = async () => {
+    if (!user || !reportTarget || reportBusy) return;
+    setReportBusy(true);
+    const { error } = await supabase.from("user_reports").insert({
+      reporter_id: user.id,
+      reported_user_id: reportTarget.id,
+      reason: reportReason,
+      details: reportDetails.trim() || null,
+    });
+    setReportBusy(false);
+    if (error) {
+      toast.error("Report could not be submitted", { description: error.message });
+      return;
+    }
+    toast.success("Report submitted for review");
+    setReportTarget(null);
+    setReportDetails("");
+    setReportReason("spam");
+  };
 
   const openChat = async (person: ContactResult) => {
     if (!user) return;
@@ -160,19 +223,78 @@ function ContactsPage() {
                   @{person.username} · {isUserOnline(person.id, person.last_seen) ? t("chat.online") : t("chat.offline")}
                 </p>
               </div>
-              <Button size="sm" variant="secondary" onClick={() => void openChat(person)} disabled={busyId === person.id}>
-                {busyId === person.id ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <MessageSquarePlus className="size-4" />
-                )}
-                {t("contacts.message")}
-              </Button>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button size="sm" variant="secondary" onClick={() => void openChat(person)} disabled={busyId === person.id || blockedIds.has(person.id)}>
+                  {busyId === person.id ? <Loader2 className="size-4 animate-spin" /> : <MessageSquarePlus className="size-4" />}
+                  {t("contacts.message")}
+                </Button>
+                <Button
+                  size="icon"
+                  variant={blockedIds.has(person.id) ? "secondary" : "ghost"}
+                  className="size-9"
+                  onClick={() => void toggleBlock(person)}
+                  disabled={busyId === person.id}
+                  aria-label={blockedIds.has(person.id) ? "Unblock user" : "Block user"}
+                  title={blockedIds.has(person.id) ? "Unblock user" : "Block user"}
+                >
+                  {blockedIds.has(person.id) ? <ShieldCheck className="size-4" /> : <ShieldBan className="size-4" />}
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-9"
+                  onClick={() => setReportTarget(person)}
+                  aria-label="Report user"
+                  title="Report user"
+                >
+                  <Flag className="size-4" />
+                </Button>
+              </div>
             </div>
             );
           })
         )}
       </div>
+
+      <Dialog open={Boolean(reportTarget)} onOpenChange={(open) => { if (!open) setReportTarget(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Report user</DialogTitle>
+            <DialogDescription>
+              Report {reportTarget?.display_name ?? "this user"} to the Xgram moderation team.
+            </DialogDescription>
+          </DialogHeader>
+          <label htmlFor="report-reason" className="text-sm font-medium">Reason</label>
+          <select
+            id="report-reason"
+            value={reportReason}
+            onChange={(event) => setReportReason(event.target.value as typeof reportReason)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            <option value="spam">Spam</option>
+            <option value="harassment">Harassment or bullying</option>
+            <option value="impersonation">Impersonation</option>
+            <option value="inappropriate">Inappropriate content</option>
+            <option value="other">Other</option>
+          </select>
+          <label htmlFor="report-details" className="text-sm font-medium">Additional details (optional)</label>
+          <Textarea
+            id="report-details"
+            value={reportDetails}
+            onChange={(event) => setReportDetails(event.target.value)}
+            maxLength={2000}
+            rows={4}
+            placeholder="Describe what happened…"
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setReportTarget(null)} disabled={reportBusy}>Cancel</Button>
+            <Button type="button" onClick={() => void submitReport()} disabled={reportBusy}>
+              {reportBusy ? <Loader2 className="size-4 animate-spin" /> : <Flag className="size-4" />}
+              Submit report
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
