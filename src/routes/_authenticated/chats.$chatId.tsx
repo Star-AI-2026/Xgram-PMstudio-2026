@@ -453,6 +453,29 @@ function ChatView() {
     );
   };
 
+  const deleteSelectedMessages = async () => {
+    if (!user || !selectedMessageIds.length) return;
+    const ownedIds = messages
+      .filter((message) => selectedMessageIds.includes(message.id) && message.sender_id === user.id && !message.deleted_at)
+      .map((message) => message.id);
+    if (!ownedIds.length) {
+      toast.error("You can only delete messages you sent");
+      return;
+    }
+    const { error } = await supabase
+      .from("messages")
+      .update({ deleted_at: new Date().toISOString(), content: null, attachment_url: null })
+      .in("id", ownedIds)
+      .eq("sender_id", user.id);
+    if (error) {
+      toast.error("Could not delete selected messages", { description: error.message });
+      return;
+    }
+    toast.success(`Deleted ${ownedIds.length} message${ownedIds.length === 1 ? "" : "s"}`);
+    setSelectedMessageIds([]);
+    await load();
+  };
+
   const copySelectedMessages = async () => {
     const selected = messages.filter((message) => selectedMessageIds.includes(message.id));
     const text = selected.map((message) => message.content ?? (message.attachment_name ? `[File: ${message.attachment_name}]` : "[Attachment]")).join("\n\n");
@@ -677,6 +700,7 @@ function ChatView() {
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => openForward(messages.filter((message) => selectedMessageIds.includes(message.id)))}><Share2 className="mr-1 size-4" />Forward</Button>
             <Button size="sm" variant="outline" onClick={() => void copySelectedMessages()}>Copy selected</Button>
+            <Button size="sm" variant="destructive" onClick={() => void deleteSelectedMessages()}>Delete mine</Button>
             <Button size="sm" variant="ghost" onClick={() => setSelectedMessageIds([])}>Cancel</Button>
           </div>
         </div>
