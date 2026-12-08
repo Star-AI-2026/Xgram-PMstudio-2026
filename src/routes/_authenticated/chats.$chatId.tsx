@@ -534,6 +534,7 @@ function ChatView() {
                 onDelete={(m) => void remove(m)}
                 onPin={(m) => void pin(m)}
                 onReact={(m, emoji) => void react(m, emoji)}
+                imageGallery={visibleMessages.filter((item) => item.attachment_url && (item.attachment_type ?? "").startsWith("image/")).map((item) => ({ path: item.attachment_url!, name: item.attachment_name }))}
               />
             );
           })
