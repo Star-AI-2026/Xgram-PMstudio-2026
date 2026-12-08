@@ -6,7 +6,7 @@ export type ContactSearchResult = {
   display_name: string;
   avatar_url: string | null;
   is_verified: boolean;
-  last_seen: string;
+  last_seen: string | null;
 };
 
 function escapeLike(value: string) {
