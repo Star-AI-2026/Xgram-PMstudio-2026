@@ -27,7 +27,7 @@ export function Composer({
   disabled,
   onCreatePoll,
 }: {
-  onSend: (payload: { content: string; file?: File | undefined; silent?: boolean }) => Promise<void>;
+  onSend: (payload: { content: string; file?: File | undefined; silent?: boolean; onUploadProgress?: (percent: number) => void }) => Promise<void>;
   onTyping: () => void;
   onRecordingChange?: ((recording: boolean) => void) | undefined;
   replyTo: Message | null;
@@ -41,6 +41,9 @@ export function Composer({
   const [value, setValue] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [pollOpen, setPollOpen] = useState(false);
@@ -89,13 +92,31 @@ export function Composer({
     if (sending || disabled) return;
     if (!value.trim() && !file) return;
     setSending(true);
+    setUploadFailed(false);
+    setUploadProgress(file ? 0 : null);
+    const uploadController = file ? new AbortController() : null;
+    uploadAbortRef.current = uploadController;
     try {
-      await onSend({ content: value.trim(), file: file ?? undefined, silent });
+      await onSend({
+        content: value.trim(),
+        file: file ?? undefined,
+        silent,
+        onUploadProgress: file ? setUploadProgress : undefined,
+      });
       setValue("");
       setFile(null);
+      setUploadProgress(null);
+      setUploadFailed(false);
     } catch (error) {
-      toast.error("Message not sent", { description: (error as Error).message });
+      if ((error as Error).name === "AbortError") {
+        toast.info("Upload cancelled. Your file is still selected.");
+      } else {
+        setUploadFailed(Boolean(file));
+        toast.error("Message not sent", { description: (error as Error).message });
+      }
+      setUploadProgress(null);
     } finally {
+      uploadAbortRef.current = null;
       setSending(false);
     }
   };
@@ -169,13 +190,15 @@ export function Composer({
           <Paperclip className="size-3.5 text-primary" />
           <span className="min-w-0 flex-1 truncate">{file.name}</span>
           <span className="text-muted-foreground">{formatBytes(file.size)}</span>
-          <Button size="icon" variant="ghost" className="size-6" onClick={() => setFile(null)} aria-label="Remove file">
+          {uploadFailed ? <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => void submit()}>Retry upload</Button> : null}
+          {sending ? <Button type="button" size="icon" variant="ghost" className="size-6" onClick={() => uploadAbortRef.current?.abort()} aria-label="Cancel upload"><X className="size-3.5" /></Button> : null}
+          <Button size="icon" variant="ghost" className="size-6" onClick={() => setFile(null)} disabled={sending} aria-label="Remove file">
             <X className="size-3.5" />
           </Button>
         </div>
       ) : null}
 
-      {sending ? <Progress value={70} className="h-0.5 rounded-none" /> : null}
+      {sending && file ? <div className="relative"><Progress value={uploadProgress ?? 0} className="h-1 rounded-none" /><span className="absolute end-2 -top-4 text-[10px] tabular-nums text-muted-foreground">{uploadProgress ?? 0}%</span></div> : null}
 
       <div className="composer-inner flex items-end gap-1.5">
         <input
