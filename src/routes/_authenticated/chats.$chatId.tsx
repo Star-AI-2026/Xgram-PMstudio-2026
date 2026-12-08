@@ -617,9 +617,10 @@ function ChatView() {
     const emoji = `poll:${optionIndex}`;
     const mine = reactions.filter((reaction) => reaction.message_id === message.id && reaction.user_id === user.id && reaction.emoji.startsWith("poll:"));
     const selected = mine.find((reaction) => reaction.emoji === emoji);
+    const pollData = JSON.parse(message.content?.slice(POLL_PREFIX.length) ?? "{}") as { multiple?: boolean };
     const removeIds = selected
-      ? (mine.length && !JSON.parse(message.content?.slice(POLL_PREFIX.length) ?? "{}").multiple ? mine.map((reaction) => reaction.id) : [selected.id])
-      : mine.map((reaction) => reaction.id);
+      ? (pollData.multiple ? [selected.id] : mine.map((reaction) => reaction.id))
+      : (pollData.multiple ? [] : mine.map((reaction) => reaction.id));
     if (removeIds.length) {
       const { error } = await supabase.from("message_reactions").delete().in("id", removeIds).eq("user_id", user.id);
       if (error) { toast.error("Vote could not be updated", { description: error.message }); return; }
