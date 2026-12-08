@@ -9,7 +9,7 @@ export type Profile = {
   phone: string | null;
   is_verified: boolean;
   language?: string;
-  last_seen: string;
+  last_seen: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -147,7 +147,7 @@ export async function fetchChatSummaries(userId: string, signal?: AbortSignal): 
   const peerIds = Array.from(new Set(others.map((m) => m.user_id)));
   let profiles: Profile[] = [];
   if (peerIds.length) {
-    const { data, error: profilesError } = await supabase.from("profiles").select("*").in("id", peerIds).abortSignal(signal ?? new AbortController().signal);
+    const { data, error: profilesError } = await supabase.from("profiles_public").select("*").in("id", peerIds).abortSignal(signal ?? new AbortController().signal);
     if (profilesError) throw profilesError;
     profiles = (data ?? []) as Profile[];
   }
