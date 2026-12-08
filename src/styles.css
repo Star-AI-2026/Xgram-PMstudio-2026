@@ -1391,3 +1391,18 @@ html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after{
 html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after{
   content:none!important;display:none!important;visibility:hidden!important;animation:none!important;
 }
+
+/* Win the cascade against earlier high-specificity absolute-position patches. */
+.xgram-chat-view.xgram-chat-layout:has(> header){
+  display:grid!important;
+  grid-template-rows:auto minmax(0,1fr) auto!important;
+  position:relative!important;inset:auto!important;
+}
+.xgram-chat-view.xgram-chat-layout:has(> header)>header{
+  position:relative!important;inset:auto!important;
+  height:auto!important;min-height:64px!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
+}
+.xgram-chat-view.xgram-chat-layout:has(> header)>.composer-shell{
+  position:relative!important;inset:auto!important;
+  top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
+}
