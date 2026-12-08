@@ -108,6 +108,7 @@ export function MessageBubble({
   onReply,
   onEdit,
   onDelete,
+  onDeleteForMe,
   onPin,
   onReact,
   onSave,
@@ -129,6 +130,7 @@ export function MessageBubble({
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
+  onDeleteForMe: (message: Message) => void;
   onPin: (message: Message) => void;
   onReact: (message: Message, emoji: string) => void;
   onSave: (message: Message) => void;
@@ -298,13 +300,16 @@ export function MessageBubble({
               <DropdownMenuItem onClick={() => onPin(message)}>
                 <Pin className="size-4" /> {message.is_pinned ? "Unpin" : "Pin"}
               </DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onDeleteForMe(message)}>
+                <Trash2 className="size-4" /> Delete for me
+              </DropdownMenuItem>
               {own ? (
                 <>
                   <DropdownMenuItem onClick={() => onEdit(message)}>
                     <Pencil className="size-4" /> Edit
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onDelete(message)}>
-                    <Trash2 className="size-4" /> Delete
+                    <Trash2 className="size-4" /> Delete for everyone
                   </DropdownMenuItem>
                 </>
               ) : (
