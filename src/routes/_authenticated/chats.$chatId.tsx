@@ -83,6 +83,8 @@ function ChatView() {
   const lastTypingSent = useRef(0);
   const typingStopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cacheHydratedFor = useRef<string | null>(null);
+  const myMembershipRef = useRef<ChatMember | undefined>(undefined);
+  myMembershipRef.current = members.find((member) => member.user_id === user?.id);
 
   const load = useCallback(async () => {
     const cacheKey = user ? `${user.id}:${chatId}` : null;
@@ -216,7 +218,7 @@ function ChatView() {
             document.hidden &&
             typeof Notification !== "undefined" &&
             Notification.permission === "granted" &&
-            !members.find((member) => member.user_id === user?.id)?.is_muted
+            !myMembershipRef.current?.is_muted
           ) {
             const notification = new Notification("Xgram", {
               body: incoming.content ?? (incoming.attachment_name ? `Attachment: ${incoming.attachment_name}` : "New attachment"),
@@ -264,7 +266,7 @@ function ChatView() {
         .catch(() => undefined);
       void supabase.removeChannel(channel);
     };
-  }, [chatId, load, user?.id, members]);
+  }, [chatId, load, user?.id]);
 
   // Drop stale indicators when a peer disconnects without sending "idle".
   useEffect(() => {
