@@ -1,6 +1,6 @@
 import { BarChart3, Camera, Contact, FileText, Image as ImageIcon, ListChecks, MapPin, Music2, Newspaper, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 type Props = {
   open: boolean;
@@ -42,36 +42,38 @@ export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLoca
   ];
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="z-[80] max-h-[82dvh] rounded-t-[24px] border-white/10 bg-background/95 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur-2xl">
-        <div className="px-4 pb-2 pt-3">
-          <div className="mb-3 flex items-center justify-between">
-            <DrawerTitle className="text-base font-semibold">Attach</DrawerTitle>
-            <span className="text-xs text-muted-foreground">Choose what to share</span>
-          </div>
-          <div className="grid max-h-[58dvh] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
-            {tiles.map(({ label, detail, icon: Icon, action, disabled }) => (
-              <button
-                key={label}
-                type="button"
-                disabled={disabled}
-                onClick={() => action()}
-                className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Icon className="size-7 text-primary" />
-                <span>{label}</span>
-                <span className="text-[10px] text-muted-foreground">{detail}</span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-            <button type="button" onClick={() => onPickFile("image/*", "environment")} className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm text-primary">
-              <Camera className="size-4" /> Camera
-            </button>
-            <button type="button" onClick={() => onOpenChange(false)} className="rounded-full px-4 py-2 text-sm text-muted-foreground hover:bg-muted">Close</button>
-          </div>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="z-[60] flex h-[min(72dvh,560px)] flex-col gap-0 overflow-hidden rounded-t-[24px] border-white/10 bg-background/95 p-0 pb-[max(env(safe-area-inset-bottom),12px)] shadow-2xl backdrop-blur-2xl"
+      >
+        <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/40" />
+        <div className="flex items-center justify-between px-5 pb-3 pt-4">
+          <SheetTitle className="text-base font-semibold">Attach</SheetTitle>
+          <span className="pr-7 text-xs text-muted-foreground">Choose what to share</span>
         </div>
-      </DrawerContent>
-    </Drawer>
+        <div className="grid flex-1 grid-cols-3 content-start gap-2 overflow-y-auto px-4 pb-3 sm:grid-cols-4">
+          {tiles.map(({ label, detail, icon: Icon, action, disabled }) => (
+            <button
+              key={label}
+              type="button"
+              disabled={disabled}
+              onClick={() => action()}
+              className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 text-sm transition-colors hover:bg-muted active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Icon className="size-7 text-primary" />
+              <span>{label}</span>
+              <span className="text-[10px] text-muted-foreground">{detail}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-4 pt-3">
+          <button type="button" onClick={() => onPickFile("image/*", "environment")} className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm text-primary">
+            <Camera className="size-4" /> Camera
+          </button>
+          <button type="button" onClick={() => onOpenChange(false)} className="rounded-full px-4 py-2 text-sm text-muted-foreground hover:bg-muted">Close</button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
