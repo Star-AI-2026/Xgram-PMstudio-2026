@@ -471,6 +471,35 @@ export type Database = {
           },
         ]
       }
+      poll_answer_keys: {
+        Row: {
+          created_at: string
+          created_by: string
+          correct_option: number
+          message_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          correct_option: number
+          message_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          correct_option?: number
+          message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_answer_keys_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -584,6 +613,14 @@ export type Database = {
       deliver_due_scheduled_messages: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      get_quiz_vote_result: {
+        Args: { _message_id: string }
+        Returns: Json
+      }
+      vote_quiz_poll: {
+        Args: { _message_id: string; _option_index: number }
+        Returns: Json
       }
       set_member_role: {
         Args: { _chat_id: string; _role: string; _user_id: string }
