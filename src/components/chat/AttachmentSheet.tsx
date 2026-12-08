@@ -56,7 +56,7 @@ export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLoca
         aria-modal="true"
         aria-labelledby="xgram-attachment-title"
         className="xgram-attachment-panel xgram-glass-surface absolute inset-x-0 bottom-0 z-[10001] flex max-h-[min(76dvh,620px)] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-white/15 bg-background text-foreground shadow-[0_-12px_48px_rgba(0,0,0,0.28)]"
-        style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
+        style={{ position: "absolute", left: 0, right: 0, top: "auto", bottom: 0, width: "100%", maxWidth: "none", paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
       >
         <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/40" />
         <div className="flex items-center justify-between px-5 pb-3 pt-4">
