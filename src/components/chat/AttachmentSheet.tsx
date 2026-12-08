@@ -1,6 +1,6 @@
-import { BarChart3, Camera, Contact, FileText, Image as ImageIcon, ListChecks, MapPin, Music2, Newspaper, Wallet } from "lucide-react";
+import { createPortal } from "react-dom";
+import { BarChart3, Camera, Contact, FileText, Image as ImageIcon, ListChecks, MapPin, Music2, Newspaper, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 type Props = {
   open: boolean;
@@ -13,6 +13,8 @@ type Props = {
 };
 
 export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLocation, onChecklist, onArticle }: Props) {
+  if (!open || typeof document === "undefined") return null;
+
   const shareLocation = () => {
     if (!navigator.geolocation) {
       toast.error("Location is not supported on this device.");
@@ -41,25 +43,36 @@ export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLoca
     { label: "Wallet", detail: "Not available yet", icon: Wallet, disabled: true, action: () => {} },
   ];
 
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="z-[60] flex h-[min(72dvh,560px)] flex-col gap-0 overflow-hidden rounded-t-[24px] border-white/10 bg-background/95 p-0 pb-[max(env(safe-area-inset-bottom),12px)] shadow-2xl backdrop-blur-2xl"
+  return createPortal(
+    <div className="fixed inset-0 z-[10000]" role="presentation">
+      <button
+        type="button"
+        aria-label="Close attachments"
+        onClick={() => onOpenChange(false)}
+        className="absolute inset-0 h-full w-full bg-black/30"
+      />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="xgram-attachment-title"
+        className="absolute inset-x-0 bottom-0 z-[10001] flex max-h-[min(76dvh,620px)] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-white/15 bg-background text-foreground shadow-[0_-12px_48px_rgba(0,0,0,0.28)]"
+        style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
       >
         <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/40" />
         <div className="flex items-center justify-between px-5 pb-3 pt-4">
-          <SheetTitle className="text-base font-semibold">Attach</SheetTitle>
-          <span className="pr-7 text-xs text-muted-foreground">Choose what to share</span>
+          <h2 id="xgram-attachment-title" className="text-base font-semibold">Attach</h2>
+          <button type="button" onClick={() => onOpenChange(false)} className="rounded-full p-2 text-muted-foreground hover:bg-muted" aria-label="Close">
+            <X className="size-5" />
+          </button>
         </div>
-        <div className="grid flex-1 grid-cols-3 content-start gap-2 overflow-y-auto px-4 pb-3 sm:grid-cols-4">
+        <div className="grid flex-1 grid-cols-3 content-start gap-2 overflow-y-auto overscroll-contain px-4 pb-3 sm:grid-cols-4">
           {tiles.map(({ label, detail, icon: Icon, action, disabled }) => (
             <button
               key={label}
               type="button"
               disabled={disabled}
               onClick={() => action()}
-              className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 text-sm transition-colors hover:bg-muted active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 text-sm transition-colors hover:bg-muted active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Icon className="size-7 text-primary" />
               <span>{label}</span>
@@ -71,9 +84,10 @@ export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLoca
           <button type="button" onClick={() => onPickFile("image/*", "environment")} className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm text-primary">
             <Camera className="size-4" /> Camera
           </button>
-          <button type="button" onClick={() => onOpenChange(false)} className="rounded-full px-4 py-2 text-sm text-muted-foreground hover:bg-muted">Close</button>
+          <span className="text-xs text-muted-foreground">Select an item to share</span>
         </div>
-      </SheetContent>
-    </Sheet>
+      </section>
+    </div>,
+    document.body,
   );
 }
