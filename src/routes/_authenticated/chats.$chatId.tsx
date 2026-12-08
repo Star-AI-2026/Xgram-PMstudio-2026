@@ -138,7 +138,7 @@ function ChatView() {
     const ids = Array.from(new Set(memberRows.map((m) => m.user_id)));
     let profileRows: Profile[] = [];
     if (ids.length) {
-      const { data, error } = await supabase.from("profiles").select("*").in("id", ids);
+      const { data, error } = await supabase.from("profiles_public").select("*").in("id", ids);
       if (error) throw error;
       profileRows = (data ?? []) as Profile[];
     }
