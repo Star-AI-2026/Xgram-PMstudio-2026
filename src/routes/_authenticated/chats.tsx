@@ -38,7 +38,7 @@ function ChatsLayout() {
           onRefresh={() => void refresh()}
         />
       </div>
-      <div className={cn("xgram-chat-pane min-w-0 flex-1", activeChatId ? "block" : "hidden md:block")}>
+      <div className={cn("xgram-chat-pane flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden", activeChatId ? "block" : "hidden md:flex")}>
         <Outlet />
       </div>
     </div>
