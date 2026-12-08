@@ -1,5 +1,4 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
 
 import { ChatSidebar } from "@/components/chat/ChatSidebar";
 import { useChats } from "@/lib/useChats";
@@ -23,40 +22,6 @@ function ChatsLayout() {
   const { summaries, loading, refresh } = useChats();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const activeChatId = pathname.startsWith("/chats/") ? pathname.split("/")[2] : undefined;
-
-  // The messenger is an app-like full-screen surface. Prevent the document
-  // itself from scrolling; only the chat list and message canvas may scroll.
-  useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    const previous = {
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      htmlHeight: html.style.height,
-      bodyHeight: body.style.height,
-    };
-    html.classList.add("xgram-chat-route");
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    html.style.height = "100%";
-    body.style.height = "100%";
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    return () => {
-      html.classList.remove("xgram-chat-route");
-      html.style.overflow = previous.htmlOverflow;
-      body.style.overflow = previous.bodyOverflow;
-      html.style.height = previous.htmlHeight;
-      body.style.height = previous.bodyHeight;
-    };
-  }, []);
-
-  // A previous scrollIntoView() could have moved the document. Reset the
-  // document viewport whenever the selected conversation changes.
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-  }, [activeChatId]);
 
   return (
     <div className="xgram-messenger-shell flex h-[100dvh] w-full overflow-hidden bg-background">
