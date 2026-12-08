@@ -68,7 +68,7 @@ function uploadObjectWithProgress(
     xhr.setRequestHeader("apikey", apiKey);
     xhr.setRequestHeader("Authorization", `Bearer ${accessToken}`);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-    xhr.setRequestHeader("Cache-Control", "3600");
+    xhr.setRequestHeader("Cache-Control", "max-age=3600");
     // Upsert makes a retry safe when the server accepted the first request but
     // the client lost the response before it arrived.
     xhr.setRequestHeader("x-upsert", "true");
