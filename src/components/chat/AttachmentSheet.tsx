@@ -44,18 +44,18 @@ export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLoca
   ];
 
   return createPortal(
-    <div className="fixed inset-0 z-[10000]" role="presentation">
+    <div className="xgram-attachment-overlay fixed inset-0 z-[10000]" role="presentation">
       <button
         type="button"
         aria-label="Close attachments"
         onClick={() => onOpenChange(false)}
-        className="absolute inset-0 h-full w-full bg-black/30"
+        className="xgram-attachment-backdrop absolute inset-0 h-full w-full bg-black/30"
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="xgram-attachment-title"
-        className="absolute inset-x-0 bottom-0 z-[10001] flex max-h-[min(76dvh,620px)] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-white/15 bg-background text-foreground shadow-[0_-12px_48px_rgba(0,0,0,0.28)]"
+        className="xgram-attachment-panel absolute inset-x-0 bottom-0 z-[10001] flex max-h-[min(76dvh,620px)] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-white/15 bg-background text-foreground shadow-[0_-12px_48px_rgba(0,0,0,0.28)]"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
       >
         <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/40" />
