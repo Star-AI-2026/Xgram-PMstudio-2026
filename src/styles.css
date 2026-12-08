@@ -1171,3 +1171,15 @@ html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
 .xgram-chat-view{height:100%;min-height:0;min-width:0;overflow:hidden}
 .xgram-chat-view>.xgram-message-canvas{min-height:0;overscroll-behavior:contain}
 .xgram-chat-view>.composer-shell{flex:0 0 auto}
+
+/* Override the higher-specificity Liquid Glass sheet rule as well. */
+html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
+  position:absolute!important;left:0!important;right:0!important;inset-inline:0!important;
+  top:auto!important;bottom:0!important;width:100%!important;max-width:none!important;margin:0!important;
+  max-height:min(76dvh,620px)!important;border-radius:26px 26px 0 0!important;border-bottom:0!important;
+}
+@media(max-width:767px){
+  html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
+    left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,700px)!important;
+  }
+}
