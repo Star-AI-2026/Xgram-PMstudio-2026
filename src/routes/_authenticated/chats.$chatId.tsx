@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Composer } from "@/components/chat/Composer";
 import { MessageBubble, type MessageStatus, type ReactionSummary } from "@/components/chat/MessageBubble";
 import { MessageAttachment } from "@/components/chat/MessageAttachment";
+import { POLL_PREFIX, type PollVote } from "@/components/chat/PollCard";
 import { UserAvatar } from "@/components/UserAvatar";
 import { GroupProfileDialog } from "@/components/chat/GroupProfileDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -598,6 +599,38 @@ function ChatView() {
     }
   };
 
+  const createPoll = async (poll: { question: string; options: string[]; multiple: boolean; anonymous: boolean }) => {
+    if (!user) throw new Error("Sign in to create a poll");
+    const { error } = await supabase.from("messages").insert({
+      chat_id: chatId,
+      sender_id: user.id,
+      content: `${POLL_PREFIX}${JSON.stringify(poll)}`,
+      reply_to: replyTo?.id ?? null,
+    });
+    if (error) throw error;
+    setReplyTo(null);
+    await load();
+  };
+
+  const votePoll = async (message: Message, optionIndex: number) => {
+    if (!user) return;
+    const emoji = `poll:${optionIndex}`;
+    const mine = reactions.filter((reaction) => reaction.message_id === message.id && reaction.user_id === user.id && reaction.emoji.startsWith("poll:"));
+    const selected = mine.find((reaction) => reaction.emoji === emoji);
+    const removeIds = selected
+      ? (mine.length && !JSON.parse(message.content?.slice(POLL_PREFIX.length) ?? "{}").multiple ? mine.map((reaction) => reaction.id) : [selected.id])
+      : mine.map((reaction) => reaction.id);
+    if (removeIds.length) {
+      const { error } = await supabase.from("message_reactions").delete().in("id", removeIds).eq("user_id", user.id);
+      if (error) { toast.error("Vote could not be updated", { description: error.message }); return; }
+    }
+    if (!selected) {
+      const { error } = await supabase.from("message_reactions").insert({ message_id: message.id, user_id: user.id, emoji });
+      if (error) { toast.error("Vote could not be saved", { description: error.message }); return; }
+    }
+    await load();
+  };
+
   const react = async (message: Message, emoji: string) => {
     if (!user) return;
     const existing = reactions.find(
@@ -806,7 +839,7 @@ function ChatView() {
             const own = message.sender_id === user?.id;
             const grouped: ReactionSummary[] = Object.values(
               reactions
-                .filter((r) => r.message_id === message.id)
+                .filter((r) => r.message_id === message.id && !r.emoji.startsWith("poll:"))
                 .reduce<Record<string, ReactionSummary>>((acc, r) => {
                   const entry = acc[r.emoji] ?? { emoji: r.emoji, count: 0, mine: false };
                   entry.count += 1;
@@ -836,6 +869,9 @@ function ChatView() {
                 selected={selectedMessageIds.includes(message.id)}
                 onSelect={toggleMessageSelection}
                 imageGallery={imageGallery}
+                userId={user?.id ?? ""}
+                pollVotes={reactions.filter((reaction) => reaction.message_id === message.id && reaction.emoji.startsWith("poll:")) as PollVote[]}
+                onVotePoll={(pollMessage, optionIndex) => void votePoll(pollMessage, optionIndex)}
               />
             );
           })
@@ -845,6 +881,7 @@ function ChatView() {
 
       <Composer
         onSend={send}
+        onCreatePoll={createPoll}
         onTyping={broadcastTyping}
         onRecordingChange={handleRecordingChange}
         replyTo={replyTo}
