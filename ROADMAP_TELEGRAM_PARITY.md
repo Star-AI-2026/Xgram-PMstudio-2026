@@ -19,7 +19,7 @@ This roadmap tracks real application behavior, not placeholder buttons. Calls, b
 - [x] Multi-message forwarding and bulk deletion of messages sent by the current user
 - [ ] Full channel publishing, subscriber management, public/private discovery and view counts
 - [ ] Group invite links, join requests, member removal and granular permission enforcement
-- [ ] Global search across users, chats, messages, channels and files
+- [ ] Global search across users, chats, messages, channels and files (cross-chat message search is now available from the sidebar; people/files discovery remains)
 - [ ] Media/files browser with pagination and filters
 - [ ] Reliable upload progress, cancellation, retry and resumable uploads
 - [ ] Notification preferences, per-chat mute schedules and push notifications
