@@ -54,6 +54,7 @@ type ScheduledMessage = {
   sender_id: string;
   content: string | null;
   attachment_name: string | null;
+  attachment_url: string | null;
   send_at: string;
   status: string;
 };
@@ -564,6 +565,7 @@ function ChatView() {
       toast.error("Scheduled message could not be cancelled", { description: error.message });
       return;
     }
+    if (item.attachment_url) await removeMedia(item.attachment_url).catch(() => undefined);
     setScheduledMessages((current) => current.filter((message) => message.id !== item.id));
     toast.success("Scheduled message cancelled.");
   };
