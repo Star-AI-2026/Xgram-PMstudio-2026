@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 
 export type Language = "fa" | "en";
 
@@ -339,8 +340,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       const cached = localStorage.getItem(userKey(userId));
       if (isLanguage(cached)) apply(cached);
       const version = versionRef.current;
-      const { data: row, error } = await supabase.from("profiles_public").select("language").eq("id", userId).maybeSingle();
-      if (cancelled || error || userIdRef.current !== userId || versionRef.current !== version) return;
+      const publicResult = await supabase.from("profiles_public").select("language").eq("id", userId).maybeSingle();
+      let row = publicResult.data;
+      if (publicResult.error) {
+        if (!isProfilesPublicViewUnavailable(publicResult.error)) return;
+        const compatibilityResult = await supabase.from("profiles").select("language").eq("id", userId).maybeSingle();
+        if (compatibilityResult.error) return;
+        row = compatibilityResult.data;
+      }
+      if (cancelled || userIdRef.current !== userId || versionRef.current !== version) return;
       const remote = (row as { language?: string | null } | null)?.language;
       const resolved: Language = isLanguage(remote) ? remote : "en";
       if (!isLanguage(remote) && row) {
