@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck } from "lucide-react";
+import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck, BookmarkPlus } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -34,6 +34,7 @@ export function MessageBubble({
   onDelete,
   onPin,
   onReact,
+  onSave,
   imageGallery,
 }: {
   message: Message;
@@ -48,6 +49,7 @@ export function MessageBubble({
   onDelete: (message: Message) => void;
   onPin: (message: Message) => void;
   onReact: (message: Message, emoji: string) => void;
+  onSave: (message: Message) => void;
   imageGallery: { path: string; name: string | null }[];
 }) {
   const deleted = Boolean(message.deleted_at);
@@ -183,6 +185,9 @@ export function MessageBubble({
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => onReply(message)}>
                 <Reply className="size-4" /> Reply
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onSave(message)}>
+                <BookmarkPlus className="size-4" /> Save to Saved Messages
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
