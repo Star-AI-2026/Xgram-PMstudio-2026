@@ -228,8 +228,8 @@ export function ChatSidebar({
       {query.trim().length >= 3 ? (
         <div className="mx-3 mb-2 overflow-hidden rounded-xl border border-sidebar-border bg-sidebar-accent/50">
           <div className="flex items-center justify-between px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-            <span>Message results</span>
-            <span>{searchingMessages ? "Searching…" : messageHits.length}</span>
+            <span>{t("chat.messageResults")}</span>
+            <span>{searchingMessages ? t("chat.searchingMessages") : messageHits.length}</span>
           </div>
           {messageHits.length ? (
             <div className="max-h-56 overflow-y-auto">
@@ -249,7 +249,7 @@ export function ChatSidebar({
               ))}
             </div>
           ) : !searchingMessages ? (
-            <p className="border-t border-sidebar-border px-3 py-3 text-xs text-muted-foreground">No matching messages.</p>
+            <p className="border-t border-sidebar-border px-3 py-3 text-xs text-muted-foreground">{t("chat.noMatchingMessages")}</p>
           ) : null}
         </div>
       ) : null}
