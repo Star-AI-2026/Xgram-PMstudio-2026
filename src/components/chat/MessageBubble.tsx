@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck, BookmarkPlus, CheckCircle2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -35,7 +35,7 @@ function SpoilerText({ children }: { children: string }) {
 }
 
 function renderLinkedText(value: string, keyPrefix: string) {
-  const nodes: React.ReactNode[] = [];
+  const nodes: ReactNode[] = [];
   const matcher = /https?:\/\/[^\s<>"']+/gi;
   let cursor = 0;
   let match: RegExpExecArray | null;
