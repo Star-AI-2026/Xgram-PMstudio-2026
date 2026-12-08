@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Bell, Check, Globe, LogOut, Monitor, Moon, Sparkles, Sun, User } from "lucide-react";
+import { ArrowLeft, Bell, Check, Globe, Loader2, LogOut, Monitor, Moon, ShieldCheck, Sparkles, Sun, User } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -62,6 +62,65 @@ function SettingsPage() {
   const [privacy, setPrivacy] = useState<PrivacyPreferences>(DEFAULT_PRIVACY);
   const [privacyLoading, setPrivacyLoading] = useState(true);
   const [privacySaving, setPrivacySaving] = useState(false);
+  const [blockedUsers, setBlockedUsers] = useState<Array<{ id: string; display_name: string; username: string; avatar_url: string | null }>>([]);
+  const [blockedLoading, setBlockedLoading] = useState(false);
+  const [unblockingId, setUnblockingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setBlockedUsers([]);
+      return;
+    }
+    let active = true;
+    setBlockedLoading(true);
+    void (async () => {
+      const { data: blocks, error: blockError } = await supabase
+        .from("user_blocks")
+        .select("blocked_id")
+        .eq("blocker_id", user.id)
+        .order("created_at", { ascending: false });
+      if (blockError) throw blockError;
+      const ids = (blocks ?? []).map((item) => item.blocked_id);
+      if (!ids.length) {
+        if (active) setBlockedUsers([]);
+        return;
+      }
+      const { data, error } = await supabase
+        .from("profiles_public")
+        .select("id,display_name,username,avatar_url")
+        .in("id", ids);
+      if (error) throw error;
+      if (active) {
+        const profileMap = new Map((data ?? []).map((profile) => [profile.id, profile]));
+        setBlockedUsers(ids.flatMap((id) => {
+          const profile = profileMap.get(id);
+          return profile ? [{ id, display_name: profile.display_name, username: profile.username, avatar_url: profile.avatar_url }] : [];
+        }));
+      }
+    })().catch((error) => {
+      if (active) toast.error("Could not load blocked users", { description: error instanceof Error ? error.message : "Unknown error" });
+    }).finally(() => {
+      if (active) setBlockedLoading(false);
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const unblockUser = async (targetId: string) => {
+    if (!user || unblockingId) return;
+    setUnblockingId(targetId);
+    const { error } = await supabase
+      .from("user_blocks")
+      .delete()
+      .eq("blocker_id", user.id)
+      .eq("blocked_id", targetId);
+    setUnblockingId(null);
+    if (error) {
+      toast.error("Could not unblock user", { description: error.message });
+      return;
+    }
+    setBlockedUsers((current) => current.filter((person) => person.id !== targetId));
+    toast.success("User unblocked");
+  };
 
   useEffect(() => {
     if (!user) {
@@ -255,6 +314,37 @@ function SettingsPage() {
                 />
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Blocked users</h2>
+              <p className="mt-1 text-xs text-muted-foreground">People you block cannot message you in private chats.</p>
+            </div>
+            <span className="text-xs tabular-nums text-muted-foreground">{blockedUsers.length}</span>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-border">
+            {blockedLoading ? (
+              <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading blocked users…</div>
+            ) : blockedUsers.length ? (
+              blockedUsers.map((person, index) => (
+                <div key={person.id} className={cn("flex items-center gap-3 p-3", index > 0 && "border-t border-border")}>
+                  <UserAvatar name={person.display_name} src={person.avatar_url} className="size-9" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{person.display_name}</p>
+                    <p className="truncate text-xs text-muted-foreground">@{person.username}</p>
+                  </div>
+                  <Button size="sm" variant="outline" disabled={unblockingId === person.id} onClick={() => void unblockUser(person.id)}>
+                    {unblockingId === person.id ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+                    Unblock
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <p className="p-5 text-center text-sm text-muted-foreground">You have not blocked anyone.</p>
+            )}
           </div>
         </section>
 
