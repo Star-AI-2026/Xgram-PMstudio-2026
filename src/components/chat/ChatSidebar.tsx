@@ -238,6 +238,7 @@ export function ChatSidebar({
                   key={hit.id}
                   to="/chats/$chatId"
                   params={{ chatId: hit.chatId }}
+                  resetScroll={false}
                   onClick={() => setQuery("")}
                   className="block border-t border-sidebar-border px-3 py-2 transition-colors hover:bg-sidebar-accent"
                 >
@@ -302,6 +303,7 @@ export function ChatSidebar({
               <Link
                 to="/chats/$chatId"
                 params={{ chatId: item.chat.id }}
+                resetScroll={false}
                 className={cn(
                   "xgram-chat-list-item flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors",
                   activeChatId === item.chat.id
