@@ -1267,3 +1267,32 @@ html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after {
 @media (prefers-reduced-motion: reduce) {
   .xgram-attachment-panel { animation: none !important; }
 }
+
+
+/* The messenger is a viewport app, never part of the document's scroll flow.
+   TanStack Router may restore a previous document scroll position between
+   /chats/:chatId routes. A fixed viewport shell prevents that from moving the UI. */
+html:has(.xgram-messenger-shell),
+body:has(.xgram-messenger-shell) {
+  height: 100% !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+.xgram-messenger-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  isolation: isolate;
+}
+.xgram-messenger-shell > .xgram-sidebar-pane,
+.xgram-messenger-shell > .xgram-chat-pane {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
