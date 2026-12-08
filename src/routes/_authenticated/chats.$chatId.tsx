@@ -19,6 +19,7 @@ import { useCall } from "@/lib/calls";
 import { useI18n } from "@/lib/i18n";
 import { removeMedia, uploadMedia } from "@/lib/media";
 import { getCachedChatSnapshot, saveCachedChatSnapshot } from "@/lib/local-cache";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 import { usePresence } from "@/lib/presence";
 import {
   fetchMessageReads,
@@ -156,9 +157,15 @@ function ChatView() {
     const ids = Array.from(new Set(memberRows.map((m) => m.user_id)));
     let profileRows: Profile[] = [];
     if (ids.length) {
-      const { data, error } = await supabase.from("profiles_public").select("*").in("id", ids);
-      if (error) throw error;
-      profileRows = (data ?? []) as Profile[];
+      const publicResult = await supabase.from("profiles_public").select("*").in("id", ids);
+      let profileData = publicResult.data;
+      if (publicResult.error) {
+        if (!isProfilesPublicViewUnavailable(publicResult.error)) throw publicResult.error;
+        const compatibilityResult = await supabase.from("profiles").select("*").in("id", ids);
+        if (compatibilityResult.error) throw compatibilityResult.error;
+        profileData = compatibilityResult.data;
+      }
+      profileRows = (profileData ?? []) as Profile[];
     }
     setProfiles(new Map(profileRows.map((p) => [p.id, p])));
 
@@ -271,12 +278,21 @@ function ChatView() {
         if (directMembersError) throw directMembersError;
         const peerIds = Array.from(new Set((directMembers ?? []).map((item) => item.user_id)));
         if (peerIds.length) {
-          const { data: peerProfiles, error: peerProfilesError } = await supabase
+          const publicPeerResult = await supabase
             .from("profiles_public")
             .select("id,display_name")
             .in("id", peerIds);
-          if (peerProfilesError) throw peerProfilesError;
-          const namesById = new Map((peerProfiles ?? []).map((item) => [item.id, item.display_name]));
+          let peerProfileRows = publicPeerResult.data;
+          if (publicPeerResult.error) {
+            if (!isProfilesPublicViewUnavailable(publicPeerResult.error)) throw publicPeerResult.error;
+            const compatibilityPeerResult = await supabase
+              .from("profiles")
+              .select("id,display_name")
+              .in("id", peerIds);
+            if (compatibilityPeerResult.error) throw compatibilityPeerResult.error;
+            peerProfileRows = compatibilityPeerResult.data;
+          }
+          const namesById = new Map((peerProfileRows ?? []).map((item) => [item.id, item.display_name]));
           for (const member of directMembers ?? []) {
             peerNames.set(member.chat_id, namesById.get(member.user_id) ?? "Personal chat");
           }
