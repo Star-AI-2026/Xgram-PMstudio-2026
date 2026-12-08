@@ -22,7 +22,9 @@ A checkbox means the capability has been implemented and verified in the applica
 - [x] Edit messages; reply; forward one or multiple messages; pin/unpin; emoji reactions.
 - [x] Copy messages; select multiple messages; bulk-delete messages sent by the current user.
 - [~] Soft-delete messages and render deleted-message state. Separate per-user “delete for me” and “delete for everyone” controls are not complete.
-- [ ] Mentions, hashtags, full rich-text formatting (bold, italic, underline, monospace), spoiler and link previews.
+- [x] Composer and renderer support bold, italic, underline, monospace and spoiler formatting.
+- [~] HTTP/HTTPS URLs are auto-linked safely in the message renderer; rich link-preview cards are not implemented.
+- [ ] Mentions with user suggestions/notifications and hashtags with searchable navigation.
 - [~] Scheduled messages, server-side delivery and cancellation are implemented in code with a pg_cron migration; apply and test the migration on Supabase.
 - [x] Silent-message marker and suppression of this app's hidden-tab browser notification. This does not suppress operating-system push notifications.
 - [ ] View-once messages, disappearing-message timers and auto-delete policies.
@@ -32,7 +34,7 @@ A checkbox means the capability has been implemented and verified in the applica
 
 ## 3. Files and media
 - [x] Attach images, video, audio and general files (current upload limit: 25 MB).
-- [~] Upload percentage based on actual browser upload progress, cancel, automatic retry and manual retry. Resumable/chunked upload and download progress are not implemented.
+- [x] Upload percentage from actual browser progress, cancellation, automatic retry and manual retry are implemented in the current client.
 - [x] Shared-media browser with All, Photos, Videos, Audio and Files filters.
 - [ ] Multi-photo albums, original/uncompressed image mode, quality selection and media compression controls.
 - [ ] Internal video/music player with playback speed, subtitles and picture-in-picture.
@@ -162,3 +164,31 @@ A checkbox means the capability has been implemented and verified in the applica
 - [ ] Confirm existing users, messages, groups, channels and stored files remain intact.
 
 Never put Supabase service-role keys or private credentials in the public repository.
+
+
+## Delivery sequence — do not drop requested capabilities
+
+This sequence organizes delivery; it does not remove any item from the inventory above or the full request.
+
+1. **Foundation and safety gates:** apply and verify existing Supabase migrations, review RLS and Storage access, add regression tests, verify two-account behavior, and ensure backup/restore procedures before expanding privileged features.
+2. **Core account and messaging completion:** phone/SMS sign-in (after an SMS provider is configured), account/session management, delete-for-me semantics, mentions, link previews, disappearing/view-once messages, location sharing, translation/transcription integrations, media albums and robust downloads.
+3. **Groups and channels:** invite links and join requests, granular admin permissions, timed restrictions, moderation, Topics/Forum, channel discussion/comments, analytics and story publishing.
+4. **Stories and communication:** story creation/viewer/privacy/archives, direct video calls, group calls, screen sharing and voice chats. Existing browser audio calling is not a completed video/group-call system.
+5. **Developer platform:** bot identities/tokens, permission-scoped Bot API, webhooks, Mini App sandbox/SDK and developer documentation. Never expose bot tokens or privileged keys to the browser.
+6. **Premium and digital economy:** entitlement service, verified payment provider, Stars ledger, refunds/disputes, paid media and channel monetization. Do not simulate balances or payments.
+7. **AI and cross-platform:** provider-backed AI features with rate limits/privacy controls, semantic search, native clients and device/session synchronization.
+8. **Operations and quality:** admin review queues, observability, rate limits, anti-abuse, scheduled backups, restore drills, accessibility, localization and mobile/desktop regression coverage.
+
+### External service gates (must be configured before production claims)
+
+- Phone/SMS verification requires a Supabase-supported phone auth configuration and a real SMS provider/template.
+- Reliable WebRTC across restrictive networks requires deployed TURN infrastructure and secured credentials; browser STUN-only connectivity is not sufficient for a production guarantee.
+- Push notifications require a real push delivery path and user permission; hidden-tab browser notifications are not operating-system push.
+- Transcription, translation and AI features require a selected provider, server-side secret storage, privacy/retention policy and usage limits.
+- Payments, Premium, Stars, paid content and creator payouts require a supported payment/ledger provider, webhook signature verification and reconciliation.
+- Scheduled delivery requires the committed database migration to be applied and the database scheduler/cron extension to be configured and monitored.
+- E2EE and Secret Chats require a reviewed cryptographic protocol, key lifecycle, multi-device design and independent security review; ordinary TLS/Supabase transport is not E2EE.
+
+### Release rule
+
+A feature is not marked complete because its screen or button exists. It is complete only after: database changes are applied; server-side authorization is verified; success, failure and retry paths are tested; the feature is exercised by at least two accounts; and mobile/desktop builds pass. If an external service is not configured, keep the feature explicitly marked partial or blocked.
