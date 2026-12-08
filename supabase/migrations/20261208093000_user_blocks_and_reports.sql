@@ -285,6 +285,12 @@ CREATE POLICY xgram_media_read ON storage.objects
          WHERE p.avatar_url = storage.objects.name
       )
       OR EXISTS (
+        SELECT 1 FROM public.scheduled_messages sm
+         WHERE sm.attachment_url = storage.objects.name
+           AND sm.sender_id = auth.uid()
+           AND sm.status = 'pending'
+      )
+      OR EXISTS (
         SELECT 1 FROM public.chats c
          WHERE c.photo_url = storage.objects.name
            AND (c.is_public OR public.can_access_chat(c.id, auth.uid()))
