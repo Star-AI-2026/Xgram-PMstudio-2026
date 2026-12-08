@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Bold, Clock, Code, EyeOff, Italic, Loader2, Mic, Paperclip, Send, Square, Underline, VolumeX, X } from "lucide-react";
+import { Bold, Clock, Code, EyeOff, Italic, Loader2, Mic, Paperclip, Send, Square, Underline, VolumeX, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
@@ -331,8 +331,6 @@ export function Composer({
             </div>
           </PopoverContent>
         </Popover>
-
-        {onCreatePoll ? <Button size="icon" variant="ghost" className="size-9 shrink-0" onClick={() => setPollOpen(true)} aria-label="Create poll"><BarChart3 className="size-5" /></Button> : null}
 
         <Button
           size="icon"
