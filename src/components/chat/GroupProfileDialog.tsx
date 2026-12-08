@@ -239,7 +239,7 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
                     name={name}
                     src={profile?.avatar_url}
                     className="size-10"
-                    online={isUserOnline(member.user_id)}
+                    online={isUserOnline(member.user_id, profile?.last_seen)}
                     showPresence
                   />
                   <button
