@@ -101,6 +101,7 @@ function ChatView() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const messageCanvasRef = useRef<HTMLDivElement>(null);
   const previousScrollHeightRef = useRef<number | null>(null);
+  const olderCursorRef = useRef<string | null>(null);
   const shouldAutoScrollRef = useRef(true);
   const activityChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastTypingSent = useRef(0);
@@ -150,6 +151,9 @@ function ChatView() {
 
     const chatRow = (chatRes.data as Chat | null) ?? null;
     const memberRows = (memberRes.data ?? []) as ChatMember[];
+    olderCursorRef.current = messageRes.data?.length
+      ? messageRes.data[messageRes.data.length - 1].created_at
+      : null;
     const messageRows = ((messageRes.data ?? []) as Message[])
       .reverse()
       .filter((message) => !hiddenMessageIds.has(message.id));
@@ -218,6 +222,7 @@ function ChatView() {
   const loadOlderMessages = async () => {
     if (loadingOlderMessages || !hasMoreMessages || !messages.length) return;
     const oldest = messages[0];
+    const before = olderCursorRef.current ?? oldest.created_at;
     const canvas = messageCanvasRef.current;
     previousScrollHeightRef.current = canvas?.scrollHeight ?? null;
     setLoadingOlderMessages(true);
@@ -226,12 +231,14 @@ function ChatView() {
         .from("messages")
         .select("*")
         .eq("chat_id", chatId)
-        .lt("created_at", oldest.created_at)
+        .lt("created_at", before)
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
 
-      let olderRows = ((data ?? []) as Message[]).reverse();
+      const rawOlderRows = (data ?? []) as Message[];
+      if (rawOlderRows.length) olderCursorRef.current = rawOlderRows[rawOlderRows.length - 1].created_at;
+      let olderRows = rawOlderRows.reverse();
       if (user) {
         const hiddenResult = await supabase
           .from("message_hidden_for")
@@ -346,6 +353,7 @@ function ChatView() {
     setMessages([]);
     setReactions([]);
     setHasMoreMessages(false);
+    olderCursorRef.current = null;
     setForwardOpen(false);
     setForwardMessages([]);
     setMediaOpen(false);
