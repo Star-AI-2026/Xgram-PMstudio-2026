@@ -34,6 +34,7 @@ export function MessageBubble({
   onDelete,
   onPin,
   onReact,
+  imageGallery,
 }: {
   message: Message;
   sender: Profile | null;
@@ -47,6 +48,7 @@ export function MessageBubble({
   onDelete: (message: Message) => void;
   onPin: (message: Message) => void;
   onReact: (message: Message, emoji: string) => void;
+  imageGallery: { path: string; name: string | null }[];
 }) {
   const deleted = Boolean(message.deleted_at);
   const { live } = usePresence();
@@ -104,6 +106,7 @@ export function MessageBubble({
                     path={message.attachment_url}
                     mime={message.attachment_type}
                     name={message.attachment_name}
+                    gallery={imageGallery}
                   />
                 </div>
               ) : null}
