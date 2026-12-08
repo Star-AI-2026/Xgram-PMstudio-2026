@@ -218,7 +218,7 @@ function ChatView() {
             Notification.permission === "granted" &&
             !members.find((member) => member.user_id === user?.id)?.is_muted
           ) {
-            const notification = new Notification(title, {
+            const notification = new Notification("Xgram", {
               body: incoming.content ?? (incoming.attachment_name ? `Attachment: ${incoming.attachment_name}` : "New attachment"),
               tag: `xgram-message-${incoming.id}`,
             });
@@ -264,7 +264,7 @@ function ChatView() {
         .catch(() => undefined);
       void supabase.removeChannel(channel);
     };
-  }, [chatId, load, user?.id]);
+  }, [chatId, load, user?.id, members]);
 
   // Drop stale indicators when a peer disconnects without sending "idle".
   useEffect(() => {
