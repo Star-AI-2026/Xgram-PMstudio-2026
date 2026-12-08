@@ -625,3 +625,44 @@ html[data-visual-style="liquid-glass"] main {
 html[data-visual-style="liquid-glass"] .xgram-chat-list-item {
   animation: xgram-glass-fade 300ms ease-out both;
 }
+
+/* Liquid Glass refinement: extend the material consistently across the chat UI. */
+html[data-visual-style="liquid-glass"] .xgram-message-bubble,
+html[data-visual-style="liquid-glass"] .chat-sidebar,
+html[data-visual-style="liquid-glass"] .chat-list-item,
+html[data-visual-style="liquid-glass"] [data-radix-menu-content],
+html[data-visual-style="liquid-glass"] [data-radix-select-content],
+html[data-visual-style="liquid-glass"] [role="tablist"],
+html[data-visual-style="liquid-glass"] .shared-media-card {
+  border: 1px solid color-mix(in oklch, var(--color-foreground) 12%, transparent);
+  background: linear-gradient(145deg,
+    color-mix(in oklch, var(--color-card) 82%, white 7%),
+    color-mix(in oklch, var(--color-card) 68%, transparent));
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+  box-shadow: 0 1px 0 color-mix(in oklch, white 20%, transparent) inset,
+              0 8px 26px color-mix(in oklch, var(--color-background) 35%, transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-message-bubble::after,
+html[data-visual-style="liquid-glass"] .chat-sidebar::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 1px 10% auto;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, white 55%, transparent), transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-message-bubble { isolation: isolate; }
+html[data-visual-style="liquid-glass"] button:hover,
+html[data-visual-style="liquid-glass"] [role="button"]:hover {
+  filter: brightness(1.035);
+}
+@supports not ((backdrop-filter: blur(1px))) {
+  html[data-visual-style="liquid-glass"] .xgram-message-bubble,
+  html[data-visual-style="liquid-glass"] .chat-sidebar,
+  html[data-visual-style="liquid-glass"] [data-radix-menu-content] {
+    background: var(--color-card);
+  }
+}
+
