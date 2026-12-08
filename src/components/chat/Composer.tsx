@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Loader2, Mic, Paperclip, Send, Square, VolumeX, X } from "lucide-react";
+import { BarChart3, Clock, Loader2, Mic, Paperclip, Send, Square, VolumeX, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
@@ -11,6 +11,12 @@ import { useI18n } from "@/lib/i18n";
 import { formatBytes } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/lib/xgram";
+
+function defaultScheduleValue() {
+  const local = new Date(Date.now() + 15 * 60 * 1000);
+  local.setSeconds(0, 0);
+  return new Date(local.getTime() - local.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
 const EMOJIS = [
   "😀","😂","😍","😎","🤔","😴","👍","🙏","🔥","🎉","❤️","✨","💡","✅","🚀","📎","🎧","📷","😅","😇",
@@ -46,7 +52,7 @@ export function Composer({
   const uploadAbortRef = useRef<AbortController | null>(null);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [pollOpen, setPollOpen] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);\n  const [scheduleOpen, setScheduleOpen] = useState(false);\n  const [scheduleAt, setScheduleAt] = useState(defaultScheduleValue);
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [pollMultiple, setPollMultiple] = useState(false);
@@ -135,6 +141,48 @@ export function Composer({
     } catch (error) {
       toast.error("Poll could not be created", { description: (error as Error).message });
     } finally { setPollSending(false); }
+  };
+
+  const submitScheduled = async () => {
+    if (!onScheduleMessage || sending || disabled || (!value.trim() && !file)) return;
+    const scheduledDate = new Date(scheduleAt);
+    if (!Number.isFinite(scheduledDate.getTime()) || scheduledDate.getTime() <= Date.now() + 30_000) {
+      toast.error("Choose a time at least 30 seconds in the future.");
+      return;
+    }
+
+    setSending(true);
+    setUploadFailed(false);
+    setUploadProgress(file ? 0 : null);
+    const uploadController = file ? new AbortController() : null;
+    uploadAbortRef.current = uploadController;
+    try {
+      await onScheduleMessage({
+        content: value.trim(),
+        file: file ?? undefined,
+        silent,
+        sendAt: scheduledDate.toISOString(),
+        replyTo: replyTo?.id ?? null,
+        onUploadProgress: file ? setUploadProgress : undefined,
+      });
+      setValue("");
+      setFile(null);
+      setUploadProgress(null);
+      setUploadFailed(false);
+      setScheduleOpen(false);
+      toast.success("Message scheduled.");
+    } catch (error) {
+      if ((error as Error).name === "AbortError") {
+        toast.info("Upload cancelled. Your file is still selected.");
+      } else {
+        setUploadFailed(Boolean(file));
+        toast.error("Message could not be scheduled", { description: (error as Error).message });
+      }
+      setUploadProgress(null);
+    } finally {
+      uploadAbortRef.current = null;
+      setSending(false);
+    }
   };
 
   const startRecording = async () => {
@@ -270,6 +318,20 @@ export function Composer({
 
         <Button size="icon" variant={silent ? "secondary" : "ghost"} className={`size-9 shrink-0 ${silent ? "text-primary" : ""}`} onClick={() => setSilent((current) => !current)} aria-label={silent ? "Turn off silent message" : "Send silently"} title={silent ? "Silent message is on" : "Send silently"}><VolumeX className="size-4" /></Button>
 
+        {onScheduleMessage && (value.trim() || file) ? (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            disabled={sending}
+            onClick={() => { setScheduleAt(defaultScheduleValue()); setScheduleOpen(true); }}
+            aria-label="Schedule message"
+            title="Schedule message"
+          >
+            <Clock className="size-4" />
+          </Button>
+        ) : null}
+
         {value.trim() || file ? (
           <Button
             size="icon"
@@ -304,6 +366,30 @@ export function Composer({
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollQuiz} onChange={(event) => { setPollQuiz(event.target.checked); if (event.target.checked) setPollMultiple(false); }} /> Quiz mode (one correct answer)</label>
           {pollQuiz ? <div className="space-y-2 rounded-lg border border-border p-3"><p className="text-sm font-medium">Choose the correct answer</p>{pollOptions.map((option, index) => option.trim() ? <label key={index} className="flex items-center gap-2 text-sm"><input type="radio" name="poll-correct-answer" checked={correctOption === index} onChange={() => setCorrectOption(index)} />{option.trim()}</label> : null)}</div> : <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollMultiple} onChange={(event) => setPollMultiple(event.target.checked)} /> Allow multiple answers</label>}
           <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setPollOpen(false)}>Cancel</Button><Button onClick={() => void submitPoll()} disabled={!pollQuestion.trim() || pollOptions.filter((option) => option.trim()).length < 2 || pollSending}>{pollSending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}Create poll</Button></div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Schedule message</DialogTitle>
+            <DialogDescription>Choose when Xgram should send this message. It will be delivered even when your browser is closed.</DialogDescription>
+          </DialogHeader>
+          <label htmlFor="scheduled-send-at" className="text-sm font-medium">Date and time</label>
+          <input
+            id="scheduled-send-at"
+            type="datetime-local"
+            value={scheduleAt}
+            min={defaultScheduleValue()}
+            onChange={(event) => setScheduleAt(event.target.value)}
+            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setScheduleOpen(false)} disabled={sending}>Cancel</Button>
+            <Button type="button" onClick={() => void submitScheduled()} disabled={sending || !scheduleAt}>
+              {sending ? <Loader2 className="size-4 animate-spin" /> : <Clock className="size-4" />}
+              Schedule
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
