@@ -1084,7 +1084,7 @@ function ChatView() {
       ) : null}
 
       {selectedMessageIds.length > 0 ? (
-        <div className="flex items-center justify-between border-b border-border bg-card/80 px-3 py-2">
+        <div className="xgram-selected-messages-bar flex items-center justify-between border-b border-border bg-card/80 px-3 py-2">
           <span className="text-sm font-medium">{selectedMessageIds.length} selected</span>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => openForward(messages.filter((message) => selectedMessageIds.includes(message.id)))}><Share2 className="mr-1 size-4" />Forward</Button>
