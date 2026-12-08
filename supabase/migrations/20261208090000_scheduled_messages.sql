@@ -44,6 +44,7 @@ CREATE POLICY scheduled_messages_insert_own
   WITH CHECK (
     sender_id = auth.uid()
     AND send_at > now()
+    AND public.can_access_chat(chat_id, auth.uid())
     AND public.can_post_in_chat(
       chat_id,
       auth.uid(),
