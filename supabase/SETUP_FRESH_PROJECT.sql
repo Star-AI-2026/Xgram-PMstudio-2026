@@ -1,14 +1,14 @@
--- Xgram Supabase fresh-project bootstrap
--- Run this file ONCE in the Supabase SQL Editor for a NEW/EMPTY Xgram project.
--- It applies every checked-in Supabase migration in chronological order,
--- then creates missing profiles for users already present in auth.users.
--- Do NOT run this against a database that already has Xgram tables/policies.
--- It does not copy data or storage objects from an older Supabase project.
+-- Xgram clean-project setup bundle.
+-- Generated from the checked-in Supabase migrations in chronological order.
+-- Run ONCE in Supabase SQL Editor only when public contains no Xgram tables.
+-- Creates the schema and profiles for auth.users already in this Supabase project.
+-- Does not import accounts from another project or copy old Storage files.
 
 BEGIN;
 
+
 -- =====================================================================
--- Source migration: 20260823161002_d01cc322-20bd-4e22-918a-d6e66ba169f5.sql
+-- supabase/migrations/20260823161002_d01cc322-20bd-4e22-918a-d6e66ba169f5.sql
 -- =====================================================================
 -- PROFILES
 CREATE TABLE public.profiles (
@@ -184,8 +184,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.chat_members;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.message_reactions;
 
+-- Private media bucket used by Xgram uploads (25 MiB maximum).
+INSERT INTO storage.buckets (id, name, public, file_size_limit)
+VALUES ('xgram-media', 'xgram-media', false, 26214400)
+ON CONFLICT (id) DO NOTHING;
+
+
 -- =====================================================================
--- Source migration: 20260823161016_cfaf22ce-19ef-4e6a-bfe5-0fa5478a9aab.sql
+-- supabase/migrations/20260823161016_cfaf22ce-19ef-4e6a-bfe5-0fa5478a9aab.sql
 -- =====================================================================
 REVOKE ALL ON FUNCTION public.set_updated_at() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bump_chat() FROM PUBLIC, anon, authenticated;
@@ -196,7 +202,7 @@ GRANT EXECUTE ON FUNCTION public.is_chat_member(uuid, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_chat_admin(uuid, uuid) TO authenticated;
 
 -- =====================================================================
--- Source migration: 20260824032539_1167b5af-e8e0-43fe-a917-45b0d4b2172f.sql
+-- supabase/migrations/20260824032539_1167b5af-e8e0-43fe-a917-45b0d4b2172f.sql
 -- =====================================================================
 CREATE POLICY "xgram_media_read" ON storage.objects FOR SELECT TO authenticated
   USING (bucket_id = 'xgram-media');
@@ -209,7 +215,7 @@ CREATE POLICY "xgram_media_delete_own" ON storage.objects FOR DELETE TO authenti
   USING (bucket_id = 'xgram-media' AND (storage.foldername(name))[1] = auth.uid()::text);
 
 -- =====================================================================
--- Source migration: 20260827082400_930ab1f0-cc3e-4b71-88b4-da866ae79afe.sql
+-- supabase/migrations/20260827082400_930ab1f0-cc3e-4b71-88b4-da866ae79afe.sql
 -- =====================================================================
 -- 1) Creator can always read their own chat (fixes INSERT ... RETURNING failing RLS SELECT)
 DROP POLICY IF EXISTS chats_select_member_or_public ON public.chats;
@@ -264,7 +270,7 @@ REVOKE ALL ON FUNCTION public.create_chat_with_members(text, text, text, uuid[])
 GRANT EXECUTE ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) TO authenticated;
 
 -- =====================================================================
--- Source migration: 20260828201548_ddb8385e-eb73-43d3-a1e2-ed33e1828814.sql
+-- supabase/migrations/20260828201548_ddb8385e-eb73-43d3-a1e2-ed33e1828814.sql
 -- =====================================================================
 CREATE TABLE public.calls (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -313,7 +319,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.calls;
 ALTER TABLE public.calls REPLICA IDENTITY FULL;
 
 -- =====================================================================
--- Source migration: 20260906194957_801d3e98-4402-47fd-ad33-ea4a0944aea8.sql
+-- supabase/migrations/20260906194957_801d3e98-4402-47fd-ad33-ea4a0944aea8.sql
 -- =====================================================================
 CREATE TABLE public.message_reads (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -413,7 +419,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.message_reads;
 ALTER TABLE public.message_reads REPLICA IDENTITY FULL;
 
 -- =====================================================================
--- Source migration: 20260906195008_f1815a1b-9210-43ef-b08a-e072dcd65dfa.sql
+-- supabase/migrations/20260906195008_f1815a1b-9210-43ef-b08a-e072dcd65dfa.sql
 -- =====================================================================
 REVOKE EXECUTE ON FUNCTION public.mark_messages_as_read(uuid) FROM anon, public;
 REVOKE EXECUTE ON FUNCTION public.unread_counts() FROM anon, public;
@@ -421,7 +427,7 @@ GRANT EXECUTE ON FUNCTION public.mark_messages_as_read(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.unread_counts() TO authenticated;
 
 -- =====================================================================
--- Source migration: 20260908023326_47b5b791-c685-44b4-9ac4-1085706efac8.sql
+-- supabase/migrations/20260908023326_47b5b791-c685-44b4-9ac4-1085706efac8.sql
 -- =====================================================================
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS language text NOT NULL DEFAULT 'fa';
@@ -449,7 +455,7 @@ BEGIN
 END $$;
 
 -- =====================================================================
--- Source migration: 20260911020853_fcb12070-28bd-4d53-b094-f92313d172e6.sql
+-- supabase/migrations/20260911020853_fcb12070-28bd-4d53-b094-f92313d172e6.sql
 -- =====================================================================
 -- 1. New accounts default to English
 ALTER TABLE public.profiles ALTER COLUMN language SET DEFAULT 'en';
@@ -630,7 +636,7 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- =====================================================================
--- Source migration: 20260911020927_dc6eb423-036e-49a8-aa79-320b20a407ac.sql
+-- supabase/migrations/20260911020927_dc6eb423-036e-49a8-aa79-320b20a407ac.sql
 -- =====================================================================
 -- Trigger-only functions: not callable through the API at all
 REVOKE ALL ON FUNCTION public.guard_member_role_change() FROM anon, authenticated, public;
@@ -659,7 +665,7 @@ GRANT EXECUTE ON FUNCTION public.set_member_role(uuid, uuid, text) TO authentica
 GRANT EXECUTE ON FUNCTION public.add_chat_members(uuid, uuid[]) TO authenticated;
 
 -- =====================================================================
--- Source migration: 20261208090000_scheduled_messages.sql
+-- supabase/migrations/20261208090000_scheduled_messages.sql
 -- =====================================================================
 -- Durable scheduled-message queue. Delivery is performed by pg_cron,
 -- not by an open browser tab or a client-side timer.
@@ -881,7 +887,7 @@ END;
 $$;
 
 -- =====================================================================
--- Source migration: 20261208091000_secure_quiz_polls.sql
+-- supabase/migrations/20261208091000_secure_quiz_polls.sql
 -- =====================================================================
 -- Keep quiz answer keys out of the public message payload.
 CREATE TABLE IF NOT EXISTS public.poll_answer_keys (
@@ -1040,8 +1046,7 @@ GRANT EXECUTE ON FUNCTION public.vote_quiz_poll(uuid, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_quiz_vote_result(uuid) TO authenticated;
 
 -- =====================================================================
--- =====================================================================
--- Source migration: 20261208092000_profile_privacy.sql
+-- supabase/migrations/20261208092000_profile_privacy.sql
 -- =====================================================================
 -- User-controlled profile privacy. Public profile reads must go through
 -- profiles_public so private fields are masked before they reach the browser.
@@ -1111,7 +1116,7 @@ $$;
 NOTIFY pgrst, 'reload schema';
 
 -- =====================================================================
--- Source migration: 20261208093000_user_blocks_and_reports.sql
+-- supabase/migrations/20261208093000_user_blocks_and_reports.sql
 -- =====================================================================
 -- Blocking and reporting are enforced on direct-chat access at the database layer.
 CREATE TABLE IF NOT EXISTS public.user_blocks (
@@ -1519,740 +1524,6 @@ REVOKE ALL ON FUNCTION public.get_quiz_vote_result(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.vote_quiz_poll(uuid, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_quiz_vote_result(uuid) TO authenticated;
 
-
--- Private Realtime topics for chat broadcasts and postgres-change subscriptions.
--- The topic embeds the chat id; authorization is checked against the same
--- membership/block rule used by message reads.
-DROP POLICY IF EXISTS xgram_chat_realtime_read ON realtime.messages;
-CREATE POLICY xgram_chat_realtime_read
-  ON realtime.messages FOR SELECT TO authenticated
-  USING (
-    CASE
-      WHEN realtime.topic() ~ '^chat-db-[0-9a-f-]{36}-[0-9a-f-]{36}
-
-
--- Deny blocked users all message mutation paths in direct chats as well.
-DROP POLICY IF EXISTS messages_update_own_or_admin ON public.messages;
-CREATE POLICY messages_update_own_or_admin ON public.messages
-  FOR UPDATE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  )
-  WITH CHECK (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS messages_delete_own_or_admin ON public.messages;
-CREATE POLICY messages_delete_own_or_admin ON public.messages
-  FOR DELETE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS reactions_delete_own ON public.message_reactions;
-CREATE POLICY reactions_delete_own ON public.message_reactions
-  FOR DELETE TO authenticated
-  USING (
-    auth.uid() = user_id
-    AND EXISTS (
-      SELECT 1 FROM public.messages m
-       WHERE m.id = message_id
-         AND public.can_access_chat(m.chat_id, auth.uid())
-    )
-  );
-
--- Existing Storage policy allowed every signed-in user to read every file in
--- the bucket. A message attachment now requires membership in an accessible
--- chat; avatars and chat photos must be exposed by their privacy-aware records.
-DROP POLICY IF EXISTS xgram_media_read ON storage.objects;
-CREATE POLICY xgram_media_read ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'xgram-media'
-    AND (
-      EXISTS (
-        SELECT 1 FROM public.messages m
-         WHERE m.attachment_url = storage.objects.name
-           AND public.can_access_chat(m.chat_id, auth.uid())
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.profiles_public p
-         WHERE p.avatar_url = storage.objects.name
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.scheduled_messages sm
-         WHERE sm.attachment_url = storage.objects.name
-           AND sm.sender_id = auth.uid()
-           AND sm.status = 'pending'
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.chats c
-         WHERE c.photo_url = storage.objects.name
-           AND (c.is_public OR public.can_access_chat(c.id, auth.uid()))
-      )
-    )
-  );
-
--- Prevent creating a fresh direct chat when either participant has blocked the other.
-CREATE OR REPLACE FUNCTION public.create_chat_with_members(
-  _type text,
-  _title text DEFAULT NULL,
-  _description text DEFAULT NULL,
-  _member_ids uuid[] DEFAULT '{}'::uuid[]
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  _uid uuid := auth.uid();
-  _chat_id uuid;
-  _member uuid;
-BEGIN
-  IF _uid IS NULL THEN RAISE EXCEPTION 'not authenticated'; END IF;
-  IF _type NOT IN ('direct','group','channel') THEN
-    RAISE EXCEPTION 'invalid chat type: %', _type;
-  END IF;
-
-  IF _type = 'direct' AND EXISTS (
-    SELECT 1
-      FROM public.user_blocks b
-     WHERE (b.blocker_id = _uid AND b.blocked_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-        OR (b.blocked_id = _uid AND b.blocker_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-  ) THEN
-    RAISE EXCEPTION 'This private conversation is unavailable.';
-  END IF;
-
-  INSERT INTO public.chats (type, title, description, created_by)
-  VALUES (_type, _title, _description, _uid)
-  RETURNING id INTO _chat_id;
-
-  INSERT INTO public.chat_members (chat_id, user_id, role)
-  VALUES (_chat_id, _uid, 'owner');
-
-  FOREACH _member IN ARRAY COALESCE(_member_ids, '{}'::uuid[]) LOOP
-    IF _member <> _uid THEN
-      INSERT INTO public.chat_members (chat_id, user_id, role)
-      VALUES (_chat_id, _member, 'member')
-      ON CONFLICT DO NOTHING;
-    END IF;
-  END LOOP;
-
-  RETURN _chat_id;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) TO authenticated;
-
-DROP POLICY IF EXISTS calls_select_participant ON public.calls;
-CREATE POLICY calls_select_participant ON public.calls
-  FOR SELECT TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-DROP POLICY IF EXISTS calls_update_participant ON public.calls;
-CREATE POLICY calls_update_participant ON public.calls
-  FOR UPDATE TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  )
-  WITH CHECK (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-        THEN public.can_access_chat(
-          substring(realtime.topic() FROM '^chat-db-([0-9a-f-]{36})-')::uuid,
-          auth.uid()
-        )
-      WHEN realtime.topic() ~ '^chat-[0-9a-f-]{36}
-
-
--- Deny blocked users all message mutation paths in direct chats as well.
-DROP POLICY IF EXISTS messages_update_own_or_admin ON public.messages;
-CREATE POLICY messages_update_own_or_admin ON public.messages
-  FOR UPDATE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  )
-  WITH CHECK (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS messages_delete_own_or_admin ON public.messages;
-CREATE POLICY messages_delete_own_or_admin ON public.messages
-  FOR DELETE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS reactions_delete_own ON public.message_reactions;
-CREATE POLICY reactions_delete_own ON public.message_reactions
-  FOR DELETE TO authenticated
-  USING (
-    auth.uid() = user_id
-    AND EXISTS (
-      SELECT 1 FROM public.messages m
-       WHERE m.id = message_id
-         AND public.can_access_chat(m.chat_id, auth.uid())
-    )
-  );
-
--- Existing Storage policy allowed every signed-in user to read every file in
--- the bucket. A message attachment now requires membership in an accessible
--- chat; avatars and chat photos must be exposed by their privacy-aware records.
-DROP POLICY IF EXISTS xgram_media_read ON storage.objects;
-CREATE POLICY xgram_media_read ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'xgram-media'
-    AND (
-      EXISTS (
-        SELECT 1 FROM public.messages m
-         WHERE m.attachment_url = storage.objects.name
-           AND public.can_access_chat(m.chat_id, auth.uid())
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.profiles_public p
-         WHERE p.avatar_url = storage.objects.name
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.scheduled_messages sm
-         WHERE sm.attachment_url = storage.objects.name
-           AND sm.sender_id = auth.uid()
-           AND sm.status = 'pending'
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.chats c
-         WHERE c.photo_url = storage.objects.name
-           AND (c.is_public OR public.can_access_chat(c.id, auth.uid()))
-      )
-    )
-  );
-
--- Prevent creating a fresh direct chat when either participant has blocked the other.
-CREATE OR REPLACE FUNCTION public.create_chat_with_members(
-  _type text,
-  _title text DEFAULT NULL,
-  _description text DEFAULT NULL,
-  _member_ids uuid[] DEFAULT '{}'::uuid[]
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  _uid uuid := auth.uid();
-  _chat_id uuid;
-  _member uuid;
-BEGIN
-  IF _uid IS NULL THEN RAISE EXCEPTION 'not authenticated'; END IF;
-  IF _type NOT IN ('direct','group','channel') THEN
-    RAISE EXCEPTION 'invalid chat type: %', _type;
-  END IF;
-
-  IF _type = 'direct' AND EXISTS (
-    SELECT 1
-      FROM public.user_blocks b
-     WHERE (b.blocker_id = _uid AND b.blocked_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-        OR (b.blocked_id = _uid AND b.blocker_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-  ) THEN
-    RAISE EXCEPTION 'This private conversation is unavailable.';
-  END IF;
-
-  INSERT INTO public.chats (type, title, description, created_by)
-  VALUES (_type, _title, _description, _uid)
-  RETURNING id INTO _chat_id;
-
-  INSERT INTO public.chat_members (chat_id, user_id, role)
-  VALUES (_chat_id, _uid, 'owner');
-
-  FOREACH _member IN ARRAY COALESCE(_member_ids, '{}'::uuid[]) LOOP
-    IF _member <> _uid THEN
-      INSERT INTO public.chat_members (chat_id, user_id, role)
-      VALUES (_chat_id, _member, 'member')
-      ON CONFLICT DO NOTHING;
-    END IF;
-  END LOOP;
-
-  RETURN _chat_id;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) TO authenticated;
-
-DROP POLICY IF EXISTS calls_select_participant ON public.calls;
-CREATE POLICY calls_select_participant ON public.calls
-  FOR SELECT TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-DROP POLICY IF EXISTS calls_update_participant ON public.calls;
-CREATE POLICY calls_update_participant ON public.calls
-  FOR UPDATE TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  )
-  WITH CHECK (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-        THEN public.can_access_chat(
-          substring(realtime.topic() FROM '^chat-([0-9a-f-]{36})
-
-
--- Deny blocked users all message mutation paths in direct chats as well.
-DROP POLICY IF EXISTS messages_update_own_or_admin ON public.messages;
-CREATE POLICY messages_update_own_or_admin ON public.messages
-  FOR UPDATE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  )
-  WITH CHECK (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS messages_delete_own_or_admin ON public.messages;
-CREATE POLICY messages_delete_own_or_admin ON public.messages
-  FOR DELETE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS reactions_delete_own ON public.message_reactions;
-CREATE POLICY reactions_delete_own ON public.message_reactions
-  FOR DELETE TO authenticated
-  USING (
-    auth.uid() = user_id
-    AND EXISTS (
-      SELECT 1 FROM public.messages m
-       WHERE m.id = message_id
-         AND public.can_access_chat(m.chat_id, auth.uid())
-    )
-  );
-
--- Existing Storage policy allowed every signed-in user to read every file in
--- the bucket. A message attachment now requires membership in an accessible
--- chat; avatars and chat photos must be exposed by their privacy-aware records.
-DROP POLICY IF EXISTS xgram_media_read ON storage.objects;
-CREATE POLICY xgram_media_read ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'xgram-media'
-    AND (
-      EXISTS (
-        SELECT 1 FROM public.messages m
-         WHERE m.attachment_url = storage.objects.name
-           AND public.can_access_chat(m.chat_id, auth.uid())
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.profiles_public p
-         WHERE p.avatar_url = storage.objects.name
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.scheduled_messages sm
-         WHERE sm.attachment_url = storage.objects.name
-           AND sm.sender_id = auth.uid()
-           AND sm.status = 'pending'
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.chats c
-         WHERE c.photo_url = storage.objects.name
-           AND (c.is_public OR public.can_access_chat(c.id, auth.uid()))
-      )
-    )
-  );
-
--- Prevent creating a fresh direct chat when either participant has blocked the other.
-CREATE OR REPLACE FUNCTION public.create_chat_with_members(
-  _type text,
-  _title text DEFAULT NULL,
-  _description text DEFAULT NULL,
-  _member_ids uuid[] DEFAULT '{}'::uuid[]
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  _uid uuid := auth.uid();
-  _chat_id uuid;
-  _member uuid;
-BEGIN
-  IF _uid IS NULL THEN RAISE EXCEPTION 'not authenticated'; END IF;
-  IF _type NOT IN ('direct','group','channel') THEN
-    RAISE EXCEPTION 'invalid chat type: %', _type;
-  END IF;
-
-  IF _type = 'direct' AND EXISTS (
-    SELECT 1
-      FROM public.user_blocks b
-     WHERE (b.blocker_id = _uid AND b.blocked_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-        OR (b.blocked_id = _uid AND b.blocker_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-  ) THEN
-    RAISE EXCEPTION 'This private conversation is unavailable.';
-  END IF;
-
-  INSERT INTO public.chats (type, title, description, created_by)
-  VALUES (_type, _title, _description, _uid)
-  RETURNING id INTO _chat_id;
-
-  INSERT INTO public.chat_members (chat_id, user_id, role)
-  VALUES (_chat_id, _uid, 'owner');
-
-  FOREACH _member IN ARRAY COALESCE(_member_ids, '{}'::uuid[]) LOOP
-    IF _member <> _uid THEN
-      INSERT INTO public.chat_members (chat_id, user_id, role)
-      VALUES (_chat_id, _member, 'member')
-      ON CONFLICT DO NOTHING;
-    END IF;
-  END LOOP;
-
-  RETURN _chat_id;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) TO authenticated;
-
-DROP POLICY IF EXISTS calls_select_participant ON public.calls;
-CREATE POLICY calls_select_participant ON public.calls
-  FOR SELECT TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-DROP POLICY IF EXISTS calls_update_participant ON public.calls;
-CREATE POLICY calls_update_participant ON public.calls
-  FOR UPDATE TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  )
-  WITH CHECK (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-)::uuid,
-          auth.uid()
-        )
-      ELSE false
-    END
-  );
-
-DROP POLICY IF EXISTS xgram_chat_realtime_write ON realtime.messages;
-CREATE POLICY xgram_chat_realtime_write
-  ON realtime.messages FOR INSERT TO authenticated
-  WITH CHECK (
-    realtime.topic() ~ '^chat-[0-9a-f-]{36}
-
-
--- Deny blocked users all message mutation paths in direct chats as well.
-DROP POLICY IF EXISTS messages_update_own_or_admin ON public.messages;
-CREATE POLICY messages_update_own_or_admin ON public.messages
-  FOR UPDATE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  )
-  WITH CHECK (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS messages_delete_own_or_admin ON public.messages;
-CREATE POLICY messages_delete_own_or_admin ON public.messages
-  FOR DELETE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS reactions_delete_own ON public.message_reactions;
-CREATE POLICY reactions_delete_own ON public.message_reactions
-  FOR DELETE TO authenticated
-  USING (
-    auth.uid() = user_id
-    AND EXISTS (
-      SELECT 1 FROM public.messages m
-       WHERE m.id = message_id
-         AND public.can_access_chat(m.chat_id, auth.uid())
-    )
-  );
-
--- Existing Storage policy allowed every signed-in user to read every file in
--- the bucket. A message attachment now requires membership in an accessible
--- chat; avatars and chat photos must be exposed by their privacy-aware records.
-DROP POLICY IF EXISTS xgram_media_read ON storage.objects;
-CREATE POLICY xgram_media_read ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'xgram-media'
-    AND (
-      EXISTS (
-        SELECT 1 FROM public.messages m
-         WHERE m.attachment_url = storage.objects.name
-           AND public.can_access_chat(m.chat_id, auth.uid())
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.profiles_public p
-         WHERE p.avatar_url = storage.objects.name
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.scheduled_messages sm
-         WHERE sm.attachment_url = storage.objects.name
-           AND sm.sender_id = auth.uid()
-           AND sm.status = 'pending'
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.chats c
-         WHERE c.photo_url = storage.objects.name
-           AND (c.is_public OR public.can_access_chat(c.id, auth.uid()))
-      )
-    )
-  );
-
--- Prevent creating a fresh direct chat when either participant has blocked the other.
-CREATE OR REPLACE FUNCTION public.create_chat_with_members(
-  _type text,
-  _title text DEFAULT NULL,
-  _description text DEFAULT NULL,
-  _member_ids uuid[] DEFAULT '{}'::uuid[]
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  _uid uuid := auth.uid();
-  _chat_id uuid;
-  _member uuid;
-BEGIN
-  IF _uid IS NULL THEN RAISE EXCEPTION 'not authenticated'; END IF;
-  IF _type NOT IN ('direct','group','channel') THEN
-    RAISE EXCEPTION 'invalid chat type: %', _type;
-  END IF;
-
-  IF _type = 'direct' AND EXISTS (
-    SELECT 1
-      FROM public.user_blocks b
-     WHERE (b.blocker_id = _uid AND b.blocked_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-        OR (b.blocked_id = _uid AND b.blocker_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-  ) THEN
-    RAISE EXCEPTION 'This private conversation is unavailable.';
-  END IF;
-
-  INSERT INTO public.chats (type, title, description, created_by)
-  VALUES (_type, _title, _description, _uid)
-  RETURNING id INTO _chat_id;
-
-  INSERT INTO public.chat_members (chat_id, user_id, role)
-  VALUES (_chat_id, _uid, 'owner');
-
-  FOREACH _member IN ARRAY COALESCE(_member_ids, '{}'::uuid[]) LOOP
-    IF _member <> _uid THEN
-      INSERT INTO public.chat_members (chat_id, user_id, role)
-      VALUES (_chat_id, _member, 'member')
-      ON CONFLICT DO NOTHING;
-    END IF;
-  END LOOP;
-
-  RETURN _chat_id;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) TO authenticated;
-
-DROP POLICY IF EXISTS calls_select_participant ON public.calls;
-CREATE POLICY calls_select_participant ON public.calls
-  FOR SELECT TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-DROP POLICY IF EXISTS calls_update_participant ON public.calls;
-CREATE POLICY calls_update_participant ON public.calls
-  FOR UPDATE TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  )
-  WITH CHECK (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-    AND public.can_access_chat(
-      substring(realtime.topic() FROM '^chat-([0-9a-f-]{36})
-
-
--- Deny blocked users all message mutation paths in direct chats as well.
-DROP POLICY IF EXISTS messages_update_own_or_admin ON public.messages;
-CREATE POLICY messages_update_own_or_admin ON public.messages
-  FOR UPDATE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  )
-  WITH CHECK (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS messages_delete_own_or_admin ON public.messages;
-CREATE POLICY messages_delete_own_or_admin ON public.messages
-  FOR DELETE TO authenticated
-  USING (
-    public.can_access_chat(chat_id, auth.uid())
-    AND (auth.uid() = sender_id OR public.is_chat_admin(chat_id, auth.uid()))
-  );
-
-DROP POLICY IF EXISTS reactions_delete_own ON public.message_reactions;
-CREATE POLICY reactions_delete_own ON public.message_reactions
-  FOR DELETE TO authenticated
-  USING (
-    auth.uid() = user_id
-    AND EXISTS (
-      SELECT 1 FROM public.messages m
-       WHERE m.id = message_id
-         AND public.can_access_chat(m.chat_id, auth.uid())
-    )
-  );
-
--- Existing Storage policy allowed every signed-in user to read every file in
--- the bucket. A message attachment now requires membership in an accessible
--- chat; avatars and chat photos must be exposed by their privacy-aware records.
-DROP POLICY IF EXISTS xgram_media_read ON storage.objects;
-CREATE POLICY xgram_media_read ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'xgram-media'
-    AND (
-      EXISTS (
-        SELECT 1 FROM public.messages m
-         WHERE m.attachment_url = storage.objects.name
-           AND public.can_access_chat(m.chat_id, auth.uid())
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.profiles_public p
-         WHERE p.avatar_url = storage.objects.name
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.scheduled_messages sm
-         WHERE sm.attachment_url = storage.objects.name
-           AND sm.sender_id = auth.uid()
-           AND sm.status = 'pending'
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.chats c
-         WHERE c.photo_url = storage.objects.name
-           AND (c.is_public OR public.can_access_chat(c.id, auth.uid()))
-      )
-    )
-  );
-
--- Prevent creating a fresh direct chat when either participant has blocked the other.
-CREATE OR REPLACE FUNCTION public.create_chat_with_members(
-  _type text,
-  _title text DEFAULT NULL,
-  _description text DEFAULT NULL,
-  _member_ids uuid[] DEFAULT '{}'::uuid[]
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  _uid uuid := auth.uid();
-  _chat_id uuid;
-  _member uuid;
-BEGIN
-  IF _uid IS NULL THEN RAISE EXCEPTION 'not authenticated'; END IF;
-  IF _type NOT IN ('direct','group','channel') THEN
-    RAISE EXCEPTION 'invalid chat type: %', _type;
-  END IF;
-
-  IF _type = 'direct' AND EXISTS (
-    SELECT 1
-      FROM public.user_blocks b
-     WHERE (b.blocker_id = _uid AND b.blocked_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-        OR (b.blocked_id = _uid AND b.blocker_id = ANY(COALESCE(_member_ids, '{}'::uuid[])))
-  ) THEN
-    RAISE EXCEPTION 'This private conversation is unavailable.';
-  END IF;
-
-  INSERT INTO public.chats (type, title, description, created_by)
-  VALUES (_type, _title, _description, _uid)
-  RETURNING id INTO _chat_id;
-
-  INSERT INTO public.chat_members (chat_id, user_id, role)
-  VALUES (_chat_id, _uid, 'owner');
-
-  FOREACH _member IN ARRAY COALESCE(_member_ids, '{}'::uuid[]) LOOP
-    IF _member <> _uid THEN
-      INSERT INTO public.chat_members (chat_id, user_id, role)
-      VALUES (_chat_id, _member, 'member')
-      ON CONFLICT DO NOTHING;
-    END IF;
-  END LOOP;
-
-  RETURN _chat_id;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_chat_with_members(text, text, text, uuid[]) TO authenticated;
-
-DROP POLICY IF EXISTS calls_select_participant ON public.calls;
-CREATE POLICY calls_select_participant ON public.calls
-  FOR SELECT TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-
-DROP POLICY IF EXISTS calls_update_participant ON public.calls;
-CREATE POLICY calls_update_participant ON public.calls
-  FOR UPDATE TO authenticated
-  USING (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  )
-  WITH CHECK (
-    (auth.uid() = caller_id OR auth.uid() = receiver_id)
-    AND public.can_access_chat(chat_id, auth.uid())
-  );
-)::uuid,
-      auth.uid()
-    )
-  );
-
 NOTIFY pgrst, 'reload schema';
 
 
@@ -2394,8 +1665,42 @@ CREATE POLICY calls_update_participant ON public.calls
     AND public.can_access_chat(chat_id, auth.uid())
   );
 
+-- Private Realtime topics: only participants with active chat access may subscribe or publish.
+DROP POLICY IF EXISTS xgram_chat_realtime_read ON realtime.messages;
+CREATE POLICY xgram_chat_realtime_read
+  ON realtime.messages FOR SELECT TO authenticated
+  USING (
+    CASE
+      WHEN realtime.topic() ~ '^chat-db-[0-9a-f-]{36}-[0-9a-f-]{36}$'
+        THEN public.can_access_chat(
+          substring(realtime.topic() FROM '^chat-db-([0-9a-f-]{36})-')::uuid,
+          auth.uid()
+        )
+      WHEN realtime.topic() ~ '^chat-[0-9a-f-]{36}$'
+        THEN public.can_access_chat(
+          substring(realtime.topic() FROM '^chat-([0-9a-f-]{36})')::uuid,
+          auth.uid()
+        )
+      ELSE false
+    END
+  );
+
+DROP POLICY IF EXISTS xgram_chat_realtime_write ON realtime.messages;
+CREATE POLICY xgram_chat_realtime_write
+  ON realtime.messages FOR INSERT TO authenticated
+  WITH CHECK (
+    realtime.topic() ~ '^chat-[0-9a-f-]{36}$'
+    AND public.can_access_chat(
+      substring(realtime.topic() FROM '^chat-([0-9a-f-]{36})')::uuid,
+      auth.uid()
+    )
+  );
+
+NOTIFY pgrst, 'reload schema';
+
+
 -- =====================================================================
--- Source migration: 20261208110000_message_hidden_for.sql
+-- supabase/migrations/20261208110000_message_hidden_for.sql
 -- =====================================================================
 -- Per-user message hiding ("Delete for me").
 -- A hidden message remains available to other chat members; only the requesting
@@ -2449,12 +1754,11 @@ CREATE POLICY message_hidden_for_delete_own
   FOR DELETE TO authenticated
   USING (user_id = auth.uid());
 
-
-
 -- =====================================================================
--- Backfill profiles for users who already existed before the auth trigger
--- was installed. Signup metadata is preserved where available.
+-- Existing-auth-user profile backfill
 -- =====================================================================
+
+-- Create profiles for auth.users that existed before this schema was installed.
 WITH missing AS (
   SELECT
     u.id,
@@ -2503,6 +1807,5 @@ FROM normalized AS n
 ON CONFLICT (id) DO NOTHING;
 
 NOTIFY pgrst, 'reload schema';
-
 
 COMMIT;
