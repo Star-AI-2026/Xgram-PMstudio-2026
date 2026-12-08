@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadProfile = useCallback(async (userId: string, strict = false) => {
     try {
-      const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+      const { data, error } = await supabase.from("profiles_public").select("*").eq("id", userId).maybeSingle();
       if (error) throw error;
       setProfile((data as Profile | null) ?? null);
     } catch {
