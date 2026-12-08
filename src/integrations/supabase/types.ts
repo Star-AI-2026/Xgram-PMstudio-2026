@@ -500,6 +500,33 @@ export type Database = {
           },
         ]
       }
+      profile_privacy_settings: {
+        Row: {
+          show_bio: boolean
+          show_last_seen: boolean
+          show_phone: boolean
+          show_profile_photo: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          show_bio?: boolean
+          show_last_seen?: boolean
+          show_phone?: boolean
+          show_profile_photo?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          show_bio?: boolean
+          show_last_seen?: boolean
+          show_phone?: boolean
+          show_profile_photo?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -562,7 +589,22 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      profiles_public: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string
+          id: string
+          is_verified: boolean
+          language: string
+          last_seen: string | null
+          phone: string | null
+          updated_at: string
+          username: string
+        }
+        Relationships: []
+      }
     }
     Functions: {
       add_chat_members: {
