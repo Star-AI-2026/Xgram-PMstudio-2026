@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
+import { AttachmentSheet } from "@/components/chat/AttachmentSheet";
 import { useI18n } from "@/lib/i18n";
 import { formatBytes } from "@/lib/media";
 import { cn } from "@/lib/utils";
@@ -72,6 +73,7 @@ export function Composer({
   const [correctOption, setCorrectOption] = useState(0);
   const [pollSending, setPollSending] = useState(false);
   const [silent, setSilent] = useState(false);
+  const [attachmentOpen, setAttachmentOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -333,10 +335,11 @@ export function Composer({
 
         <Button
           size="icon"
-          variant="ghost"
+          variant={attachmentOpen ? "secondary" : "ghost"}
           className="size-9 shrink-0"
-          onClick={() => fileInputRef.current?.click()}
-          aria-label="Attach file"
+          onClick={() => setAttachmentOpen(true)}
+          aria-label="Open attachments"
+          title="Attach media"
         >
           <Paperclip className="size-5" />
         </Button>
@@ -401,6 +404,21 @@ export function Composer({
           </Button>
         )}
       </div>
+      <AttachmentSheet
+        open={attachmentOpen}
+        onOpenChange={setAttachmentOpen}
+        onPickFile={(accept, capture) => {
+          if (!fileInputRef.current) return;
+          fileInputRef.current.accept = accept;
+          if (capture) fileInputRef.current.setAttribute("capture", capture);
+          else fileInputRef.current.removeAttribute("capture");
+          fileInputRef.current.click();
+        }}
+        onPoll={() => { setAttachmentOpen(false); setPollOpen(true); }}
+        onLocation={(url) => setValue((current) => (current ? current + "\n" : "") + url)}
+        onChecklist={() => { setValue((current) => (current ? current + "\n" : "") + "☐ "); setAttachmentOpen(false); textareaRef.current?.focus(); }}
+        onArticle={() => { setAttachmentOpen(false); toast.info("Paste a link in the message field to share an article."); textareaRef.current?.focus(); }}
+      />
       <Dialog open={pollOpen} onOpenChange={setPollOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Create a poll</DialogTitle><DialogDescription>Ask a question and add at least two options.</DialogDescription></DialogHeader>
