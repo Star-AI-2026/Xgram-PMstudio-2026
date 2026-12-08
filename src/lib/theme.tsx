@@ -8,11 +8,14 @@ type ThemeContextValue = {
   setTheme: (theme: ThemeMode) => void;
   glassEnabled: boolean;
   setGlassEnabled: (enabled: boolean) => void;
+  powerSaving: boolean;
+  setPowerSaving: (enabled: boolean) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = "xgram.theme";
 const GLASS_KEY = "xgram.liquid-glass";
+const POWER_SAVING_KEY = "xgram.power-saving";
 const LEGACY_VISUAL_STYLE_KEY = "xgram.visual-style";
 
 function applyTheme(mode: ThemeMode): "light" | "dark" {
@@ -34,6 +37,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("system");
   const [resolved, setResolved] = useState<"light" | "dark">("dark");
   const [glassEnabled, setGlassEnabledState] = useState(true);
+  const [powerSaving, setPowerSavingState] = useState(false);
 
   useEffect(() => {
     const storedTheme = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
@@ -44,9 +48,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setResolved(applyTheme(safeTheme));
 
     // Migrate the previous three-choice appearance setting without losing the user's choice.
+    const storedPowerSaving = localStorage.getItem(POWER_SAVING_KEY) === "true";
+    setPowerSavingState(storedPowerSaving);
     const storedGlass = localStorage.getItem(GLASS_KEY);
     const legacyStyle = localStorage.getItem(LEGACY_VISUAL_STYLE_KEY);
-    const enabled = storedGlass === null ? legacyStyle !== "classic" : storedGlass === "true";
+    const enabled = !storedPowerSaving && (storedGlass === null ? legacyStyle !== "classic" : storedGlass === "true");
     setGlassEnabledState(enabled);
     applyGlass(enabled);
   }, []);
@@ -67,14 +73,25 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setGlassEnabled = useCallback((enabled: boolean) => {
+    if (powerSaving && enabled) return;
     localStorage.setItem(GLASS_KEY, String(enabled));
     setGlassEnabledState(enabled);
     applyGlass(enabled);
+  }, [powerSaving]);
+
+  const setPowerSaving = useCallback((enabled: boolean) => {
+    localStorage.setItem(POWER_SAVING_KEY, String(enabled));
+    setPowerSavingState(enabled);
+    if (enabled) {
+      localStorage.setItem(GLASS_KEY, "false");
+      setGlassEnabledState(false);
+      applyGlass(false);
+    }
   }, []);
 
   const value = useMemo(
-    () => ({ theme, resolved, setTheme, glassEnabled, setGlassEnabled }),
-    [theme, resolved, setTheme, glassEnabled, setGlassEnabled],
+    () => ({ theme, resolved, setTheme, glassEnabled, setGlassEnabled, powerSaving, setPowerSaving }),
+    [theme, resolved, setTheme, glassEnabled, setGlassEnabled, powerSaving, setPowerSaving],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
