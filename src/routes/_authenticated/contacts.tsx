@@ -14,6 +14,7 @@ import { getOrCreateDirectChat } from "@/lib/xgram";
 import { searchProfiles, type ContactSearchResult } from "@/lib/contact-search";
 import { useI18n } from "@/lib/i18n";
 import { usePresence } from "@/lib/presence";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 
 export const Route = createFileRoute("/_authenticated/contacts")({
   head: () => ({
@@ -76,7 +77,7 @@ function ContactsPage() {
           .select("blocked_id")
           .eq("blocker_id", user.id)
           .in("blocked_id", data.map((person) => person.id));
-        if (blockError) throw blockError;
+        if (blockError && !isProfilesPublicViewUnavailable(blockError)) throw blockError;
         if (current !== requestId.current) return;
         setBlockedIds(new Set((blocks ?? []).map((item) => item.blocked_id)));
       } else {
