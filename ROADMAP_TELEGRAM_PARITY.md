@@ -1,9 +1,9 @@
 # Xgram feature parity roadmap
 
-This roadmap tracks real application behavior, not placeholder buttons. Calls, bots, and two-step verification are intentionally deferred by the product owner.
+This roadmap tracks implemented application behavior, not placeholder buttons.
 
-## Already present in the current application (verified in source)
-- [x] Email/password authentication flows and password reset
+## Already present
+- [x] Email/password authentication and password reset
 - [x] Direct chats, groups, channels, contacts and profile pages
 - [x] Realtime messages, typing/recording indicators, online presence and read receipts
 - [x] Text messages, replies, edits, soft deletion, pin/unpin and emoji reactions
@@ -12,25 +12,32 @@ This roadmap tracks real application behavior, not placeholder buttons. Calls, b
 - [x] Chat filters, unread counts, pin, mute and archive
 - [x] Saved Messages destination and message multi-select/copy
 - [x] Image viewer with pinch zoom and gallery navigation
+- [x] Message forwarding, multi-message forwarding and bulk deletion of own messages
+- [x] Cross-chat message search (message content)
+- [x] Per-chat shared media/files browser (currently based on loaded messages)
+- [x] Browser notifications for incoming messages while the app tab is hidden
+- [x] Poll creation and voting (public votes, single or multiple choice)
+- [x] Liquid Glass appearance mode; refined glass material for message bubbles, menus and chat surfaces
 
-## Remaining work
-- [x] Forward one or multiple messages to another chat, including text and existing attachment references (sender attribution is included in forwarded text)
+## Next implementation phases
+- [ ] Scheduled messages with reliable server-side delivery and cancellation
+- [ ] Silent messages and per-chat notification controls
 - [ ] Delete-for-me vs delete-for-everyone with per-user message visibility
-- [x] Multi-message forwarding and bulk deletion of messages sent by the current user
-- [ ] Full channel publishing, subscriber management, public/private discovery and view counts
-- [ ] Group invite links, join requests, member removal and granular permission enforcement
-- [ ] Global search across users, chats, messages, channels and files (cross-chat message search is now available from the sidebar; people/files discovery remains)
-- [ ] Media/files browser pagination and filters (a per-chat shared media/files browser is now available; pagination and advanced filters remain)
-- [ ] Reliable upload progress, cancellation, retry and resumable uploads
-- [ ] Persistent notification preferences, per-chat mute schedules and service-worker push (background browser notifications are now shown for incoming messages when the app tab is hidden; muted chats are respected)
+- [ ] Channel publishing tools, subscriber management and post view counts
+- [ ] Channel/group admin permission matrix and moderation controls
+- [ ] Quiz polls with correct-answer mode and results
+- [ ] Media browser pagination, type filters and date filters
+- [ ] Upload progress, cancellation, retry and resumable uploads
 - [ ] Privacy controls for phone, profile photo, last seen and blocked users
-- [ ] Active-session management and login history
+- [ ] Global search across users, chats, messages, channels and files
 - [ ] Message pagination/virtualization and performance testing on large chats
-- [ ] PWA installability and offline shell verification
+- [ ] PWA installability, offline shell and push-notification verification
 - [ ] Accessibility, keyboard navigation, localization and mobile regression testing
 
-## Deferred by request
-- [ ] Voice/video calling improvements and production WebRTC reliability
+## Explicitly excluded for this phase
+- [ ] Active-session management and login history
+- [ ] Invite links and join requests
+- [ ] Voice/video calling improvements
 - [ ] Bots and bot API
 - [ ] Two-step verification
 
