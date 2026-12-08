@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 import type { Profile } from "@/lib/xgram";
 
 /**
@@ -151,19 +152,30 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
         const row = payload.new as { id?: string } | null;
         if (!row?.id) return;
         // Never trust the raw realtime row for display: refetch the privacy-masked view.
-        void supabase
-          .from("profiles_public")
-          .select("*")
-          .eq("id", row.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (!data) return;
-            setProfiles((prev) => {
-              const next = new Map(prev);
-              next.set(data.id, data as Profile);
-              return next;
-            });
+        void (async () => {
+          const publicResult = await supabase
+            .from("profiles_public")
+            .select("*")
+            .eq("id", row.id)
+            .maybeSingle();
+          let profileData = publicResult.data;
+          if (publicResult.error) {
+            if (!isProfilesPublicViewUnavailable(publicResult.error)) return;
+            const compatibilityResult = await supabase
+              .from("profiles")
+              .select("*")
+              .eq("id", row.id)
+              .maybeSingle();
+            if (compatibilityResult.error) return;
+            profileData = compatibilityResult.data;
+          }
+          if (!profileData) return;
+          setProfiles((prev) => {
+            const next = new Map(prev);
+            next.set(profileData.id, profileData as Profile);
+            return next;
           });
+        })();
       })
       .subscribe();
     return () => {
