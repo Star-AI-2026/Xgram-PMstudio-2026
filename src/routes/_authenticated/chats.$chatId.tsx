@@ -394,7 +394,36 @@ function ChatView() {
   const saveMessage = async (message: Message) => {
     if (!user || message.deleted_at) return;
     try {
-      const savedChatId = await getOrCreateDirectChat(user.id, user.id);
+      const { data: existingChats, error: chatsError } = await supabase
+        .from("chats")
+        .select("id")
+        .eq("type", "direct")
+        .eq("created_by", user.id);
+      if (chatsError) throw chatsError;
+
+      let savedChatId: string | null = null;
+      const candidateIds = (existingChats ?? []).map((item) => item.id);
+      if (candidateIds.length) {
+        const { data: memberships, error: membershipsError } = await supabase
+          .from("chat_members")
+          .select("chat_id,user_id")
+          .in("chat_id", candidateIds);
+        if (membershipsError) throw membershipsError;
+        savedChatId = candidateIds.find((id) => {
+          const membersInChat = (memberships ?? []).filter((member) => member.chat_id === id);
+          return membersInChat.length === 1 && membersInChat[0]?.user_id === user.id;
+        }) ?? null;
+      }
+
+      if (!savedChatId) {
+        const { data: createdId, error: createError } = await supabase.rpc("create_chat_with_members", {
+          _type: "direct",
+          _member_ids: [],
+        });
+        if (createError) throw createError;
+        savedChatId = createdId as string;
+      }
+
       const { error } = await supabase.from("messages").insert({
         chat_id: savedChatId,
         sender_id: user.id,
