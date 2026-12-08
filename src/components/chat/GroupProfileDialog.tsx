@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -48,7 +50,63 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
   const [query, setQuery] = useState("");
   const [people, setPeople] = useState<Profile[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [roomTitle, setRoomTitle] = useState(chat.title ?? "");
+  const [roomDescription, setRoomDescription] = useState(chat.description ?? "");
+  const [roomUsername, setRoomUsername] = useState(chat.username ?? "");
+  const [roomPublic, setRoomPublic] = useState(chat.is_public);
+  const [messagesPolicy, setMessagesPolicy] = useState<"everyone" | "admins">(chat.send_messages_policy ?? "everyone");
+  const [mediaPolicy, setMediaPolicy] = useState<"everyone" | "admins">(chat.send_media_policy ?? "everyone");
+  const [filesPolicy, setFilesPolicy] = useState<"everyone" | "admins">(chat.send_files_policy ?? "everyone");
+  const [linksPolicy, setLinksPolicy] = useState<"everyone" | "admins">(chat.send_links_policy ?? "everyone");
   const memberIds = useMemo(() => new Set(members.map((m) => m.user_id)), [members]);
+
+  useEffect(() => {
+    if (!open) return;
+    setRoomTitle(chat.title ?? "");
+    setRoomDescription(chat.description ?? "");
+    setRoomUsername(chat.username ?? "");
+    setRoomPublic(chat.is_public);
+    setMessagesPolicy(chat.send_messages_policy ?? "everyone");
+    setMediaPolicy(chat.send_media_policy ?? "everyone");
+    setFilesPolicy(chat.send_files_policy ?? "everyone");
+    setLinksPolicy(chat.send_links_policy ?? "everyone");
+  }, [open, chat.id, chat.title, chat.description, chat.username, chat.is_public, chat.send_messages_policy, chat.send_media_policy, chat.send_files_policy, chat.send_links_policy]);
+
+  const saveRoomSettings = useCallback(async () => {
+    const username = roomUsername.trim().replace(/^@/, "").toLowerCase();
+    if (!roomTitle.trim()) {
+      toast.error("A group or channel name is required.");
+      return;
+    }
+    if (username && !/^[a-z0-9_]{5,32}$/.test(username)) {
+      toast.error("Username must be 5–32 characters and contain only letters, numbers or underscores.");
+      return;
+    }
+    if (roomPublic && !username) {
+      toast.error("A public group or channel needs a username.");
+      return;
+    }
+
+    setBusy(true);
+    const { error } = await supabase.from("chats").update({
+      title: roomTitle.trim(),
+      description: roomDescription.trim() || null,
+      username: username || null,
+      is_public: roomPublic,
+      send_messages_policy: messagesPolicy,
+      send_media_policy: mediaPolicy,
+      send_files_policy: filesPolicy,
+      send_links_policy: linksPolicy,
+    }).eq("id", chat.id);
+    setBusy(false);
+
+    if (error) {
+      toast.error("Settings could not be saved", { description: error.message });
+      return;
+    }
+    toast.success("Group settings saved");
+    onChanged();
+  }, [chat.id, roomTitle, roomDescription, roomUsername, roomPublic, messagesPolicy, mediaPolicy, filesPolicy, linksPolicy, onChanged]);
 
   // Do not reveal a directory of all users. Search only after three characters.
   useEffect(() => {
@@ -166,9 +224,9 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
         </div>
 
         <Tabs defaultValue="members" className="mt-2 flex min-h-0 flex-1 flex-col">
-          <TabsList className={canManage ? "grid w-full grid-cols-2" : "grid w-full grid-cols-1"}>
+          <TabsList className={canManage ? "grid w-full grid-cols-3" : "grid w-full grid-cols-1"}>
             <TabsTrigger value="members">{t("group.members")}</TabsTrigger>
-            {canManage ? <TabsTrigger value="add">{t("group.addMembers")}</TabsTrigger> : null}
+            {canManage ? <><TabsTrigger value="add">{t("group.addMembers")}</TabsTrigger><TabsTrigger value="settings">Settings</TabsTrigger></> : null}
           </TabsList>
 
           <TabsContent value="members" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
@@ -268,6 +326,56 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
               )}
               <Button className="w-full" disabled={busy || !selected.length} onClick={() => void addMembers()}>
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} {t("group.add")}
+              </Button>
+            </TabsContent>
+          ) : null}
+
+          {canManage ? (
+            <TabsContent value="settings" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor="room-title">Name</label>
+                <Input id="room-title" value={roomTitle} maxLength={80} onChange={(event) => setRoomTitle(event.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor="room-description">Description</label>
+                <Textarea id="room-description" value={roomDescription} maxLength={500} rows={3} onChange={(event) => setRoomDescription(event.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor="room-username">Public username</label>
+                <Input id="room-username" value={roomUsername} maxLength={32} placeholder="xgram_official" onChange={(event) => setRoomUsername(event.target.value.replace(/^@/, ""))} />
+                <p className="text-xs text-muted-foreground">5–32 characters: letters, numbers and underscores.</p>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                <div>
+                  <p className="text-sm font-medium">Public {chat.type === "channel" ? "channel" : "group"}</p>
+                  <p className="text-xs text-muted-foreground">Allow signed-in users to discover this space.</p>
+                </div>
+                <Switch checked={roomPublic} onCheckedChange={setRoomPublic} />
+              </div>
+              <div className="space-y-3 rounded-xl border border-border p-3">
+                <p className="text-sm font-semibold">Member permissions</p>
+                {([
+                  ["Messages", messagesPolicy, setMessagesPolicy],
+                  ["Media", mediaPolicy, setMediaPolicy],
+                  ["Files", filesPolicy, setFilesPolicy],
+                  ["Links", linksPolicy, setLinksPolicy],
+                ] as const).map(([label, value, setter]) => (
+                  <label key={label} className="flex items-center justify-between gap-3 text-sm">
+                    <span>{label}</span>
+                    <select
+                      value={value}
+                      onChange={(event) => setter(event.target.value as "everyone" | "admins")}
+                      className="h-9 rounded-lg border border-border bg-background px-2 text-sm"
+                    >
+                      <option value="everyone">Everyone</option>
+                      <option value="admins">Admins only</option>
+                    </select>
+                  </label>
+                ))}
+              </div>
+              <Button className="w-full" disabled={busy} onClick={() => void saveRoomSettings()}>
+                {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+                Save settings
               </Button>
             </TabsContent>
           ) : null}
