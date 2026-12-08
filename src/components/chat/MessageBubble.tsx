@@ -35,7 +35,7 @@ function SpoilerText({ children }: { children: string }) {
 }
 
 function FormattedMessageText({ text }: { text: string }) {
-  const tokens = text.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|__[^_]+__|`[^`]+`|\\|\\|[^|]+\\|\\|)/g);
+  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__|`[^`]+`|\|\|[^|]+\|\|)/g);
   return (
     <>
       {tokens.map((part, index) => {
