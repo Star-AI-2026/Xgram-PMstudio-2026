@@ -55,7 +55,7 @@ export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLoca
         role="dialog"
         aria-modal="true"
         aria-labelledby="xgram-attachment-title"
-        className="xgram-attachment-panel absolute inset-x-0 bottom-0 z-[10001] flex max-h-[min(76dvh,620px)] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-white/15 bg-background text-foreground shadow-[0_-12px_48px_rgba(0,0,0,0.28)]"
+        className="xgram-attachment-panel xgram-glass-surface absolute inset-x-0 bottom-0 z-[10001] flex max-h-[min(76dvh,620px)] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-white/15 bg-background text-foreground shadow-[0_-12px_48px_rgba(0,0,0,0.28)]"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
       >
         <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/40" />
@@ -72,7 +72,7 @@ export function AttachmentSheet({ open, onOpenChange, onPickFile, onPoll, onLoca
               type="button"
               disabled={disabled}
               onClick={() => action()}
-              className="flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 text-sm transition-colors hover:bg-muted active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+              className="xgram-glass-tile flex min-h-[100px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/40 text-sm transition-colors hover:bg-muted active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Icon className="size-7 text-primary" />
               <span>{label}</span>
