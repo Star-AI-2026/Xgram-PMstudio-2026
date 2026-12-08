@@ -77,6 +77,8 @@ function ChatView() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const [activity, setActivity] = useState<Record<string, Activity>>({});
@@ -96,6 +98,8 @@ function ChatView() {
   const [forwardBusy, setForwardBusy] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
+  const messageCanvasRef = useRef<HTMLDivElement>(null);
+  const previousScrollHeightRef = useRef<number | null>(null);
   const activityChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastTypingSent = useRef(0);
   const typingStopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -114,6 +118,7 @@ function ChatView() {
         setChat(cached.chat);
         setMembers(cached.members);
         setMessages(cached.messages);
+        setHasMoreMessages(cached.messages.length >= 500);
         setProfiles(new Map(cached.profiles.map((item) => [item.id, item])));
         setLoading(false);
       }
@@ -122,7 +127,7 @@ function ChatView() {
     const [chatRes, memberRes, messageRes] = await Promise.all([
       supabase.from("chats").select("*").eq("id", chatId).maybeSingle(),
       supabase.from("chat_members").select("*").eq("chat_id", chatId),
-      supabase.from("messages").select("*").eq("chat_id", chatId).order("created_at", { ascending: true }).limit(500),
+      supabase.from("messages").select("*").eq("chat_id", chatId).order("created_at", { ascending: false }).limit(500),
     ]);
     for (const result of [chatRes, memberRes, messageRes]) {
       if (result.error) throw result.error;
@@ -130,11 +135,16 @@ function ChatView() {
 
     const chatRow = (chatRes.data as Chat | null) ?? null;
     const memberRows = (memberRes.data ?? []) as ChatMember[];
-    const messageRows = (messageRes.data ?? []) as Message[];
+    const messageRows = ((messageRes.data ?? []) as Message[]).reverse();
+    setHasMoreMessages(messageRes.data?.length === 500);
 
     setChat(chatRow);
     setMembers(memberRows);
-    setMessages(messageRows);
+    setMessages((previous) => {
+      const byId = new Map(previous.map((message) => [message.id, message]));
+      for (const message of messageRows) byId.set(message.id, message);
+      return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    });
 
     const ids = Array.from(new Set(memberRows.map((m) => m.user_id)));
     let profileRows: Profile[] = [];
@@ -151,8 +161,13 @@ function ChatView() {
         .select("*")
         .in("message_id", messageRows.map((m) => m.id));
       if (error) throw error;
-      setReactions((data ?? []) as Reaction[]);
-    } else {
+      const freshReactions = (data ?? []) as Reaction[];
+      const refreshedMessageIds = new Set(messageRows.map((message) => message.id));
+      setReactions((previous) => [
+        ...previous.filter((reaction) => !refreshedMessageIds.has(reaction.message_id)),
+        ...freshReactions,
+      ]);
+    } else if (!messages.length) {
       setReactions([]);
     }
 
@@ -170,6 +185,53 @@ function ChatView() {
 
     setLoading(false);
   }, [chatId, user?.id]);
+
+  const loadOlderMessages = async () => {
+    if (loadingOlderMessages || !hasMoreMessages || !messages.length) return;
+    const oldest = messages[0];
+    const canvas = messageCanvasRef.current;
+    previousScrollHeightRef.current = canvas?.scrollHeight ?? null;
+    setLoadingOlderMessages(true);
+    try {
+      const { data, error } = await supabase
+        .from("messages")
+        .select("*")
+        .eq("chat_id", chatId)
+        .lt("created_at", oldest.created_at)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+
+      const olderRows = ((data ?? []) as Message[]).reverse();
+      setHasMoreMessages(data?.length === 100);
+      if (!olderRows.length) {
+        previousScrollHeightRef.current = null;
+        return;
+      }
+
+      setMessages((previous) => {
+        const existing = new Set(previous.map((message) => message.id));
+        return [...olderRows.filter((message) => !existing.has(message.id)), ...previous];
+      });
+
+      const { data: olderReactions, error: reactionError } = await supabase
+        .from("message_reactions")
+        .select("*")
+        .in("message_id", olderRows.map((message) => message.id));
+      if (reactionError) throw reactionError;
+
+      const olderIds = new Set(olderRows.map((message) => message.id));
+      setReactions((previous) => [
+        ...previous.filter((reaction) => !olderIds.has(reaction.message_id)),
+        ...((olderReactions ?? []) as Reaction[]),
+      ]);
+    } catch (error) {
+      previousScrollHeightRef.current = null;
+      toast.error("Could not load older messages", { description: (error as Error).message });
+    } finally {
+      setLoadingOlderMessages(false);
+    }
+  };
 
   useEffect(() => {
     if (!forwardOpen || !user) return;
@@ -230,6 +292,9 @@ function ChatView() {
     setEditing(null);
     setActivity({});
     setSelectedMessageIds([]);
+    setMessages([]);
+    setReactions([]);
+    setHasMoreMessages(false);
     setForwardOpen(false);
     setForwardMessages([]);
     setMediaOpen(false);
@@ -341,6 +406,13 @@ function ChatView() {
   }, [messages, reads, chatId, user]);
 
   useEffect(() => {
+    const canvas = messageCanvasRef.current;
+    if (previousScrollHeightRef.current !== null && canvas) {
+      const heightDifference = canvas.scrollHeight - previousScrollHeightRef.current;
+      canvas.scrollTop += heightDifference;
+      previousScrollHeightRef.current = null;
+      return;
+    }
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, activity]);
 
@@ -997,7 +1069,15 @@ function ChatView() {
           </div>
         </div>
       ) : null}
-      <div className="xgram-message-canvas scroll-slim flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-4">
+      <div ref={messageCanvasRef} className="xgram-message-canvas scroll-slim flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-4">
+        {hasMoreMessages && !search.trim() ? (
+          <div className="flex justify-center px-3 pb-2">
+            <Button size="sm" variant="outline" disabled={loadingOlderMessages} onClick={() => void loadOlderMessages()}>
+              {loadingOlderMessages ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+              {loadingOlderMessages ? "Loading older messages…" : "Load older messages"}
+            </Button>
+          </div>
+        ) : null}
         {visibleMessages.length === 0 ? (
           <p className="mt-10 text-center text-sm text-muted-foreground">
             {search ? t("chat.noSearchResults") : t("chat.noMessages")}
