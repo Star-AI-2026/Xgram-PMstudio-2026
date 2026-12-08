@@ -1133,3 +1133,41 @@ html[data-visual-style="liquid-glass"] .xgram-glass-tile:hover:not(:disabled){ba
  html[data-visual-style="liquid-glass"] .xgram-glass-header,html[data-visual-style="liquid-glass"] .xgram-glass-subbar,html[data-visual-style="liquid-glass"] .composer-shell,html[data-visual-style="liquid-glass"] .xgram-sidebar-pane,html[data-visual-style="liquid-glass"] .xgram-attachment-panel{background:var(--color-card)!important}
 }
 @media(prefers-reduced-motion:reduce){html[data-visual-style="liquid-glass"] .xgram-attachment-panel{animation:none!important}}
+
+/* Final layout/portal correction: the attachment panel is positioned inside a viewport-sized overlay. */
+.xgram-attachment-overlay{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  min-height:100dvh!important;display:block!important;overflow:hidden!important;z-index:2147482000!important;
+}
+.xgram-attachment-backdrop{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+.xgram-attachment-panel{
+  position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
+  width:100%!important;max-width:none!important;margin:0!important;max-height:min(76dvh,620px)!important;
+  border-radius:26px 26px 0 0!important;border-bottom:0!important;overflow:hidden!important;
+  transform-origin:50% 100%;animation:xgram-attachment-rise-final 380ms cubic-bezier(.2,.85,.2,1) both;
+}
+html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
+  background:linear-gradient(155deg,color-mix(in oklch,white 16%,var(--color-card) 66%),color-mix(in oklch,var(--color-card) 62%,transparent))!important;
+  -webkit-backdrop-filter:blur(34px) saturate(190%)!important;
+  backdrop-filter:blur(34px) saturate(190%)!important;
+  border:1px solid color-mix(in oklch,white 25%,var(--color-foreground) 7%)!important;
+  border-bottom:0!important;
+  box-shadow:0 -16px 54px color-mix(in oklch,var(--color-background) 35%,transparent),0 1px 0 color-mix(in oklch,white 48%,transparent) inset!important;
+}
+@keyframes xgram-attachment-rise-final{
+  from{opacity:.72;transform:translate3d(0,100%,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@media(max-width:767px){
+  .xgram-attachment-panel{max-height:min(82dvh,700px)!important;border-radius:26px 26px 0 0!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .xgram-attachment-panel{animation:none!important}
+}
+
+/* Stable messenger geometry: only the message canvas scrolls; header/composer stay pinned. */
+.xgram-messenger-shell{height:100dvh;min-height:0;overflow:hidden}
+.xgram-chat-pane{height:100%;min-height:0;min-width:0;overflow:hidden}
+.xgram-chat-view{height:100%;min-height:0;min-width:0;overflow:hidden}
+.xgram-chat-view>.xgram-message-canvas{min-height:0;overscroll-behavior:contain}
+.xgram-chat-view>.composer-shell{flex:0 0 auto}
