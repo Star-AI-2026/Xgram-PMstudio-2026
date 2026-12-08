@@ -1242,3 +1242,96 @@ html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
   z-index:5!important;
   visibility:visible!important;
 }
+
+/* Hard layout reset for the conversation view: fixed top bar, scrollable messages, pinned composer. */
+.xgram-chat-pane{
+  position:relative!important;
+  display:block!important;
+  height:100%!important;
+  min-height:0!important;
+  min-width:0!important;
+  flex:1 1 0%!important;
+  overflow:hidden!important;
+}
+.xgram-chat-pane > .xgram-chat-view:has(> header){
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  min-width:0!important;
+  overflow:hidden!important;
+}
+.xgram-chat-view:has(> header) > header{
+  position:absolute!important;
+  inset:0 0 auto 0!important;
+  display:flex!important;
+  height:64px!important;
+  min-height:64px!important;
+  width:100%!important;
+  margin:0!important;
+  z-index:10!important;
+  opacity:1!important;
+  visibility:visible!important;
+  transform:none!important;
+}
+.xgram-chat-view:has(> header) > .xgram-message-canvas{
+  position:absolute!important;
+  inset:64px 0 82px 0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  height:auto!important;
+  width:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  visibility:visible!important;
+  z-index:1!important;
+}
+.xgram-chat-view:has(> header) > .composer-shell{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  display:block!important;
+  width:auto!important;
+  margin:10px 14px max(10px,env(safe-area-inset-bottom))!important;
+  z-index:12!important;
+  flex:none!important;
+}
+.xgram-chat-view:has(> header) > .xgram-glass-subbar{
+  position:absolute!important;
+  inset:64px 0 auto 0!important;
+  z-index:9!important;
+}
+.xgram-chat-view:has(> header) > .xgram-selected-messages-bar{
+  position:absolute!important;
+  inset:64px 0 auto 0!important;
+  z-index:9!important;
+}
+.xgram-chat-view:has(> header):has(> .xgram-glass-subbar) > .xgram-message-canvas,
+.xgram-chat-view:has(> header):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{
+  top:112px!important;
+}
+.xgram-chat-view:has(> header):has(> .xgram-glass-subbar):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{
+  top:160px!important;
+}
+.xgram-chat-view:has(> header):has(> .xgram-glass-subbar):has(> .xgram-selected-messages-bar) > .xgram-selected-messages-bar{
+  top:112px!important;
+}
+@media(max-width:640px){
+  .xgram-chat-view:has(> header) > header{height:60px!important;min-height:60px!important}
+  .xgram-chat-view:has(> header) > .xgram-message-canvas{top:60px!important;bottom:78px!important}
+  .xgram-chat-view:has(> header):has(> .xgram-glass-subbar) > .xgram-message-canvas,
+  .xgram-chat-view:has(> header):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{top:108px!important}
+  .xgram-chat-view:has(> header):has(> .xgram-glass-subbar):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{top:156px!important}
+  .xgram-chat-view:has(> header) > .composer-shell{margin:8px 8px max(8px,env(safe-area-inset-bottom))!important}
+}
+/* The requested cyan floating orb is removed; retain only the soft multicolor wallpaper. */
+html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after{
+  content:none!important;
+  display:none!important;
+  animation:none!important;
+}
