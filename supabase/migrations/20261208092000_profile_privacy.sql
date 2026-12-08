@@ -50,7 +50,7 @@ GRANT SELECT ON public.profiles_public TO authenticated;
 REVOKE SELECT ON public.profiles FROM authenticated;
 
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_publication_tables
