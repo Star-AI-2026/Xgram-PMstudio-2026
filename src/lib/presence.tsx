@@ -15,7 +15,7 @@ import type { Profile } from "@/lib/xgram";
 
 type PresenceContextValue = {
   onlineIds: ReadonlySet<string>;
-  isUserOnline: (userId: string | null | undefined) => boolean;
+  isUserOnline: (userId: string | null | undefined, lastSeen: string | null | undefined) => boolean;
   /** Returns the freshest known copy of a profile (name, avatar, bio…). */
   live: <T extends Profile | null | undefined>(profile: T) => T;
   liveById: (userId: string | null | undefined) => Profile | null;
@@ -29,7 +29,44 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
   const [profiles, setProfiles] = useState<Map<string, Profile>>(new Map());
+  const [shareLastSeen, setShareLastSeen] = useState(false);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load the current user's sharing preference before publishing presence.
+  useEffect(() => {
+    if (!user) {
+      setShareLastSeen(false);
+      return;
+    }
+
+    let active = true;
+    const channel = supabase
+      .channel(`xgram-privacy-${user.id}-${crypto.randomUUID()}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "profile_privacy_settings", filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const row = (payload.new ?? null) as { show_last_seen?: boolean } | null;
+          if (active) setShareLastSeen(row ? row.show_last_seen !== false : true);
+        },
+      )
+      .subscribe();
+
+    void supabase
+      .from("profile_privacy_settings")
+      .select("show_last_seen")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        setShareLastSeen(error ? false : data ? data.show_last_seen : true);
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
 
   // ---- Presence ------------------------------------------------------------
   useEffect(() => {
@@ -47,8 +84,13 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
       setOnlineIds(new Set(Object.keys(state)));
     };
 
-    const track = () =>
+    const track = () => {
+      if (!shareLastSeen) {
+        void channel.untrack();
+        return;
+      }
       void channel.track({ user_id: user.id, online: true, last_seen: new Date().toISOString() });
+    };
 
     channel
       .on("presence", { event: "sync" }, syncOnline)
@@ -95,7 +137,7 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("beforeunload", onLeave);
       void channel.untrack().finally(() => void supabase.removeChannel(channel));
     };
-  }, [user]);
+  }, [user?.id, shareLastSeen]);
 
   // ---- Live profile updates ------------------------------------------------
   useEffect(() => {
@@ -106,13 +148,22 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
     const channel = supabase
       .channel(`xgram-profiles-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload) => {
-        const row = payload.new as Profile | null;
+        const row = payload.new as { id?: string } | null;
         if (!row?.id) return;
-        setProfiles((prev) => {
-          const next = new Map(prev);
-          next.set(row.id, row);
-          return next;
-        });
+        // Never trust the raw realtime row for display: refetch the privacy-masked view.
+        void supabase
+          .from("profiles_public")
+          .select("*")
+          .eq("id", row.id)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (!data) return;
+            setProfiles((prev) => {
+              const next = new Map(prev);
+              next.set(data.id, data as Profile);
+              return next;
+            });
+          });
       })
       .subscribe();
     return () => {
@@ -121,7 +172,7 @@ export function PresenceProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const isUserOnline = useCallback(
-    (userId: string | null | undefined) => Boolean(userId && onlineIds.has(userId)),
+    (userId: string | null | undefined, lastSeen: string | null | undefined) => Boolean(userId && lastSeen !== null && lastSeen !== undefined && onlineIds.has(userId)),
     [onlineIds],
   );
 
