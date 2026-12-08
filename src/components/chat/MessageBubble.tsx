@@ -14,6 +14,7 @@ import { MessageAttachment } from "@/components/chat/MessageAttachment";
 import { cn } from "@/lib/utils";
 import { formatTime, type Message, type Profile } from "@/lib/xgram";
 import { usePresence } from "@/lib/presence";
+import { PollCard, type PollVote } from "@/components/chat/PollCard";
 
 export type ReactionSummary = { emoji: string; count: number; mine: boolean };
 
@@ -39,6 +40,9 @@ export function MessageBubble({
   selected,
   onSelect,
   imageGallery,
+  userId,
+  pollVotes,
+  onVotePoll,
 }: {
   message: Message;
   sender: Profile | null;
@@ -57,6 +61,9 @@ export function MessageBubble({
   selected: boolean;
   onSelect: (message: Message) => void;
   imageGallery: { path: string; name: string | null }[];
+  userId: string;
+  pollVotes: PollVote[];
+  onVotePoll: (message: Message, optionIndex: number) => void;
 }) {
   const deleted = Boolean(message.deleted_at);
   const { live } = usePresence();
@@ -120,7 +127,9 @@ export function MessageBubble({
                   />
                 </div>
               ) : null}
-              {message.content ? (
+              {message.content?.startsWith("__XGRAM_POLL__:") ? (
+                <PollCard message={message} userId={userId} votes={pollVotes} onVote={(index) => onVotePoll(message, index)} />
+              ) : message.content ? (
                 <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
               ) : null}
             </>
