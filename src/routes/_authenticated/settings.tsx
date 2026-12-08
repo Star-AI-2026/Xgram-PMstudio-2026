@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { LANGUAGES, useI18n, type Language } from "@/lib/i18n";
 import { useTheme, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { isSupabaseRelationUnavailable } from "@/lib/profile-privacy";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -79,7 +80,7 @@ function SettingsPage() {
         .select("blocked_id")
         .eq("blocker_id", user.id)
         .order("created_at", { ascending: false });
-      if (blockError) throw blockError;
+      if (blockError && !isSupabaseRelationUnavailable(blockError)) throw blockError;
       const ids = (blocks ?? []).map((item) => item.blocked_id);
       if (!ids.length) {
         if (active) setBlockedUsers([]);
@@ -136,7 +137,7 @@ function SettingsPage() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
-        if (error) {
+        if (error && !isSupabaseRelationUnavailable(error)) {
           toast.error("Could not load privacy settings", { description: error.message });
         } else if (data) {
           setPrivacy({
