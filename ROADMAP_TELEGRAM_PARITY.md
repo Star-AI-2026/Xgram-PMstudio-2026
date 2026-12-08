@@ -14,9 +14,9 @@ This roadmap tracks real application behavior, not placeholder buttons. Calls, b
 - [x] Image viewer with pinch zoom and gallery navigation
 
 ## Remaining work
-- [ ] Message forwarding to another chat (preserve source attribution and attachment access)
+- [x] Forward one or multiple messages to another chat, including text and existing attachment references (sender attribution is included in forwarded text)
 - [ ] Delete-for-me vs delete-for-everyone with per-user message visibility
-- [ ] Multi-message forwarding and bulk actions beyond copy
+- [x] Multi-message forwarding and bulk deletion of messages sent by the current user
 - [ ] Full channel publishing, subscriber management, public/private discovery and view counts
 - [ ] Group invite links, join requests, member removal and granular permission enforcement
 - [ ] Global search across users, chats, messages, channels and files
