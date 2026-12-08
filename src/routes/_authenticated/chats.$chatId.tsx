@@ -207,7 +207,25 @@ function ChatView() {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` },
-        () => void load(),
+        (payload) => {
+          const incoming = payload.new as Message;
+          if (
+            payload.eventType === "INSERT" &&
+            incoming?.sender_id &&
+            incoming.sender_id !== user?.id &&
+            document.hidden &&
+            typeof Notification !== "undefined" &&
+            Notification.permission === "granted" &&
+            !members.find((member) => member.user_id === user?.id)?.is_muted
+          ) {
+            const notification = new Notification(title, {
+              body: incoming.content ?? (incoming.attachment_name ? `Attachment: ${incoming.attachment_name}` : "New attachment"),
+              tag: `xgram-message-${incoming.id}`,
+            });
+            notification.onclick = () => window.focus();
+          }
+          void load();
+        },
       )
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => void load())
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chats", filter: `id=eq.${chatId}` }, () => void load())
