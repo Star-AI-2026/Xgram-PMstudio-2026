@@ -1134,275 +1134,136 @@ html[data-visual-style="liquid-glass"] .xgram-glass-tile:hover:not(:disabled){ba
 }
 @media(prefers-reduced-motion:reduce){html[data-visual-style="liquid-glass"] .xgram-attachment-panel{animation:none!important}}
 
-/* Final layout/portal correction: the attachment panel is positioned inside a viewport-sized overlay. */
-.xgram-attachment-overlay{
-  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
-  min-height:100dvh!important;display:block!important;overflow:hidden!important;z-index:2147482000!important;
+
+/* Clean messenger layout — one flex column, with scrolling confined to messages. */
+.xgram-messenger-shell {
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
-.xgram-attachment-backdrop{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
-.xgram-attachment-panel{
-  position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
-  width:100%!important;max-width:none!important;margin:0!important;max-height:min(76dvh,620px)!important;
-  border-radius:26px 26px 0 0!important;border-bottom:0!important;overflow:hidden!important;
-  transform-origin:50% 100%;animation:xgram-attachment-rise-final 380ms cubic-bezier(.2,.85,.2,1) both;
+.xgram-chat-pane {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 0;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
-html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
-  background:linear-gradient(155deg,color-mix(in oklch,white 16%,var(--color-card) 66%),color-mix(in oklch,var(--color-card) 62%,transparent))!important;
-  -webkit-backdrop-filter:blur(34px) saturate(190%)!important;
-  backdrop-filter:blur(34px) saturate(190%)!important;
-  border:1px solid color-mix(in oklch,white 25%,var(--color-foreground) 7%)!important;
-  border-bottom:0!important;
-  box-shadow:0 -16px 54px color-mix(in oklch,var(--color-background) 35%,transparent),0 1px 0 color-mix(in oklch,white 48%,transparent) inset!important;
+.xgram-chat-view {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
-@keyframes xgram-attachment-rise-final{
-  from{opacity:.72;transform:translate3d(0,100%,0)}
-  to{opacity:1;transform:translate3d(0,0,0)}
+.xgram-chat-view > header {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 64px;
+  z-index: 4;
 }
-@media(max-width:767px){
-  .xgram-attachment-panel{max-height:min(82dvh,700px)!important;border-radius:26px 26px 0 0!important}
+.xgram-chat-content {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
-@media(prefers-reduced-motion:reduce){
-  .xgram-attachment-panel{animation:none!important}
+.xgram-chat-content > .xgram-glass-subbar,
+.xgram-chat-content > .xgram-selected-messages-bar {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+}
+.xgram-chat-content > .xgram-message-canvas {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.xgram-chat-view > .composer-shell {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  z-index: 5;
 }
 
-/* Stable messenger geometry: only the message canvas scrolls; header/composer stay pinned. */
-.xgram-messenger-shell{height:100dvh;min-height:0;overflow:hidden}
-.xgram-chat-pane{height:100%;min-height:0;min-width:0;overflow:hidden}
-.xgram-chat-view{height:100%;min-height:0;min-width:0;overflow:hidden}
-.xgram-chat-view>.xgram-message-canvas{min-height:0;overscroll-behavior:contain}
-.xgram-chat-view>.composer-shell{flex:0 0 auto}
-
-/* Override the higher-specificity Liquid Glass sheet rule as well. */
-html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
-  position:absolute!important;left:0!important;right:0!important;inset-inline:0!important;
-  top:auto!important;bottom:0!important;width:100%!important;max-width:none!important;margin:0!important;
-  max-height:min(76dvh,620px)!important;border-radius:26px 26px 0 0!important;border-bottom:0!important;
+/* Attachment menu remains a viewport-level sheet that rises from the bottom. */
+.xgram-attachment-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  z-index: 2147482000 !important;
+  overflow: hidden !important;
 }
-@media(max-width:767px){
-  html[data-visual-style="liquid-glass"] .xgram-attachment-panel{
-    left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,700px)!important;
+.xgram-attachment-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.xgram-attachment-panel {
+  position: absolute !important;
+  inset-inline: 0 !important;
+  top: auto !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  max-height: min(82dvh, 700px) !important;
+  border-radius: 26px 26px 0 0 !important;
+  transform-origin: 50% 100%;
+  animation: xgram-attachment-slide-up 320ms cubic-bezier(.22,.85,.25,1) both;
+}
+html[data-visual-style="liquid-glass"] .xgram-attachment-panel {
+  background: linear-gradient(155deg,
+    color-mix(in oklch, white 16%, var(--color-card) 66%),
+    color-mix(in oklch, var(--color-card) 62%, transparent)) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(190%) !important;
+  backdrop-filter: blur(34px) saturate(190%) !important;
+  border: 1px solid color-mix(in oklch, white 25%, var(--color-foreground) 7%) !important;
+  border-bottom: 0 !important;
+  box-shadow: 0 -16px 54px color-mix(in oklch, var(--color-background) 35%, transparent),
+    0 1px 0 color-mix(in oklch, white 48%, transparent) inset !important;
+}
+/* Requested: remove the floating cyan orb, without removing the ambient wallpaper. */
+html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after {
+  content: none !important;
+  display: none !important;
+  visibility: hidden !important;
+  animation: none !important;
+}
+@media (max-width: 767px) {
+  .xgram-chat-view > header { min-height: 60px; }
+  .xgram-chat-view > .composer-shell {
+    margin: 8px 8px max(8px, env(safe-area-inset-bottom));
+  }
+  .xgram-attachment-panel {
+    max-height: min(84dvh, 720px) !important;
   }
 }
-
-/* Ensure the routed chat view fills the chat column and never collapses its header/message area. */
-.xgram-chat-pane{
-  display:flex!important;
-  flex:1 1 0%!important;
-  flex-direction:column!important;
-  align-self:stretch!important;
-  position:relative!important;
-  height:100%!important;
-  min-height:0!important;
-  min-width:0!important;
-  overflow:hidden!important;
-}
-.xgram-chat-pane > *{
-  flex:1 1 0%!important;
-  width:100%!important;
-  height:100%!important;
-  min-height:0!important;
-  min-width:0!important;
-}
-.xgram-chat-view{
-  display:flex!important;
-  flex-direction:column!important;
-  flex:1 1 0%!important;
-  position:relative!important;
-  width:100%!important;
-  height:100%!important;
-  min-height:0!important;
-  min-width:0!important;
-  overflow:hidden!important;
-  opacity:1;
-  visibility:visible;
-}
-.xgram-chat-view > header{
-  display:flex!important;
-  flex:0 0 auto!important;
-  min-height:64px;
-  position:relative;
-  z-index:3;
-  opacity:1!important;
-  visibility:visible!important;
-  transform:none;
-}
-.xgram-chat-view > .xgram-message-canvas{
-  display:flex!important;
-  flex:1 1 0%!important;
-  min-height:0!important;
-  height:auto!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  visibility:visible!important;
-}
-.xgram-chat-view > .composer-shell{
-  display:block!important;
-  flex:0 0 auto!important;
-  position:relative!important;
-  z-index:5!important;
-  visibility:visible!important;
-}
-
-/* Hard layout reset for the conversation view: fixed top bar, scrollable messages, pinned composer. */
-.xgram-chat-pane{
-  position:relative!important;
-  display:block!important;
-  height:100%!important;
-  min-height:0!important;
-  min-width:0!important;
-  flex:1 1 0%!important;
-  overflow:hidden!important;
-}
-.xgram-chat-pane > .xgram-chat-view:has(> header){
-  position:absolute!important;
-  inset:0!important;
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-  min-height:0!important;
-  min-width:0!important;
-  overflow:hidden!important;
-}
-.xgram-chat-view:has(> header) > header{
-  position:absolute!important;
-  inset:0 0 auto 0!important;
-  display:flex!important;
-  height:64px!important;
-  min-height:64px!important;
-  width:100%!important;
-  margin:0!important;
-  z-index:10!important;
-  opacity:1!important;
-  visibility:visible!important;
-  transform:none!important;
-}
-.xgram-chat-view:has(> header) > .xgram-message-canvas{
-  position:absolute!important;
-  inset:64px 0 82px 0!important;
-  display:flex!important;
-  flex-direction:column!important;
-  min-height:0!important;
-  height:auto!important;
-  width:100%!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  overscroll-behavior:contain;
-  visibility:visible!important;
-  z-index:1!important;
-}
-.xgram-chat-view:has(> header) > .composer-shell{
-  position:absolute!important;
-  left:0!important;
-  right:0!important;
-  bottom:0!important;
-  display:block!important;
-  width:auto!important;
-  margin:10px 14px max(10px,env(safe-area-inset-bottom))!important;
-  z-index:12!important;
-  flex:none!important;
-}
-.xgram-chat-view:has(> header) > .xgram-glass-subbar{
-  position:absolute!important;
-  inset:64px 0 auto 0!important;
-  z-index:9!important;
-}
-.xgram-chat-view:has(> header) > .xgram-selected-messages-bar{
-  position:absolute!important;
-  inset:64px 0 auto 0!important;
-  z-index:9!important;
-}
-.xgram-chat-view:has(> header):has(> .xgram-glass-subbar) > .xgram-message-canvas,
-.xgram-chat-view:has(> header):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{
-  top:112px!important;
-}
-.xgram-chat-view:has(> header):has(> .xgram-glass-subbar):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{
-  top:160px!important;
-}
-.xgram-chat-view:has(> header):has(> .xgram-glass-subbar):has(> .xgram-selected-messages-bar) > .xgram-selected-messages-bar{
-  top:112px!important;
-}
-@media(max-width:640px){
-  .xgram-chat-view:has(> header) > header{height:60px!important;min-height:60px!important}
-  .xgram-chat-view:has(> header) > .xgram-message-canvas{top:60px!important;bottom:78px!important}
-  .xgram-chat-view:has(> header):has(> .xgram-glass-subbar) > .xgram-message-canvas,
-  .xgram-chat-view:has(> header):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{top:108px!important}
-  .xgram-chat-view:has(> header):has(> .xgram-glass-subbar):has(> .xgram-selected-messages-bar) > .xgram-message-canvas{top:156px!important}
-  .xgram-chat-view:has(> header) > .composer-shell{margin:8px 8px max(8px,env(safe-area-inset-bottom))!important}
-}
-/* The requested cyan floating orb is removed; retain only the soft multicolor wallpaper. */
-html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after{
-  content:none!important;
-  display:none!important;
-  animation:none!important;
-}
-
-/* Definitive conversation layout: 3 real rows, no absolute positioning for chat content. */
-.xgram-chat-layout{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto minmax(0,1fr) auto!important;
-  position:relative!important;
-  inset:auto!important;
-  width:100%!important;
-  height:100%!important;
-  min-width:0!important;
-  min-height:0!important;
-  overflow:hidden!important;
-}
-.xgram-chat-layout>header{
-  grid-column:1!important;grid-row:1!important;
-  position:relative!important;inset:auto!important;
-  display:flex!important;width:100%!important;height:auto!important;min-height:64px!important;
-  margin:0!important;z-index:5!important;opacity:1!important;visibility:visible!important;
-  transform:none!important;
-}
-.xgram-chat-content{
-  grid-column:1!important;grid-row:2!important;
-  position:relative!important;inset:auto!important;
-  display:flex!important;flex-direction:column!important;
-  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
-  overflow:hidden!important;
-}
-.xgram-chat-content>.xgram-glass-subbar,
-.xgram-chat-content>.xgram-selected-messages-bar{
-  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
-  display:flex!important;flex:0 0 auto!important;width:100%!important;min-height:48px;
-  transform:none!important;z-index:2!important;
-}
-.xgram-chat-content>.xgram-message-canvas{
-  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
-  display:flex!important;flex:1 1 0%!important;flex-direction:column!important;
-  width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
-  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
-  visibility:visible!important;opacity:1!important;transform:none!important;
-}
-.xgram-chat-layout>.composer-shell{
-  grid-column:1!important;grid-row:3!important;
-  position:relative!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;
-  display:block!important;flex:none!important;width:auto!important;max-width:none!important;
-  margin:10px 14px max(10px,env(safe-area-inset-bottom))!important;
-  z-index:6!important;visibility:visible!important;opacity:1!important;
-}
-@media(max-width:640px){
-  .xgram-chat-layout>header{min-height:60px!important}
-  .xgram-chat-layout>.composer-shell{margin:8px 8px max(8px,env(safe-area-inset-bottom))!important}
-}
-/* Remove the cyan orb entirely; keep only the diffuse animated wallpaper. */
-html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after{
-  content:none!important;display:none!important;visibility:hidden!important;animation:none!important;
-}
-
-/* Win the cascade against earlier high-specificity absolute-position patches. */
-.xgram-chat-view.xgram-chat-layout:has(> header){
-  display:grid!important;
-  grid-template-rows:auto minmax(0,1fr) auto!important;
-  position:relative!important;inset:auto!important;
-}
-.xgram-chat-view.xgram-chat-layout:has(> header)>header{
-  position:relative!important;inset:auto!important;
-  height:auto!important;min-height:64px!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
-}
-.xgram-chat-view.xgram-chat-layout:has(> header)>.composer-shell{
-  position:relative!important;inset:auto!important;
-  top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
+@media (prefers-reduced-motion: reduce) {
+  .xgram-attachment-panel { animation: none !important; }
 }
