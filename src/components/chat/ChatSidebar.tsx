@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Archive,
@@ -70,6 +70,8 @@ export function ChatSidebar({
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [messageHits, setMessageHits] = useState<{ id: string; chatId: string; content: string; attachmentName: string | null; createdAt: string; chatTitle: string }[]>([]);
+  const [searchingMessages, setSearchingMessages] = useState(false);
 
   // Overlay the freshest profile data so renamed peers and new photos appear instantly.
   const fresh = useMemo(
@@ -103,6 +105,57 @@ export function ChatSidebar({
       );
     });
   }, [fresh, filter, query]);
+
+  useEffect(() => {
+    const term = query.trim().replace(/[,%()_*]/g, " ");
+    if (term.length < 3) {
+      setMessageHits([]);
+      setSearchingMessages(false);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setSearchingMessages(true);
+      try {
+        const { data: memberships, error: memberError } = await supabase
+          .from("chat_members")
+          .select("chat_id")
+          .eq("user_id", profile?.id ?? "");
+        if (memberError) throw memberError;
+        const chatIds = Array.from(new Set((memberships ?? []).map((item) => item.chat_id)));
+        if (!chatIds.length) {
+          if (active) setMessageHits([]);
+          return;
+        }
+        const { data: rows, error } = await supabase
+          .from("messages")
+          .select("id,chat_id,content,attachment_name,created_at")
+          .in("chat_id", chatIds)
+          .ilike("content", `%${term}%`)
+          .order("created_at", { ascending: false })
+          .limit(25);
+        if (error) throw error;
+        if (!active) return;
+        const titles = new Map(fresh.map((item) => [item.chat.id, item.title]));
+        setMessageHits((rows ?? []).map((row) => ({
+          id: row.id,
+          chatId: row.chat_id,
+          content: row.content ?? "",
+          attachmentName: row.attachment_name,
+          createdAt: row.created_at,
+          chatTitle: titles.get(row.chat_id) ?? "Conversation",
+        })));
+      } catch {
+        if (active) setMessageHits([]);
+      } finally {
+        if (active) setSearchingMessages(false);
+      }
+    }, 300);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [query, profile?.id, fresh]);
 
   const toggleMembership = async (item: ChatSummary, patch: Partial<ChatSummary["membership"]>) => {
     const { error } = await supabase.from("chat_members").update(patch).eq("id", item.membership.id);
@@ -171,6 +224,35 @@ export function ChatSidebar({
           />
         </div>
       </div>
+
+      {query.trim().length >= 3 ? (
+        <div className="mx-3 mb-2 overflow-hidden rounded-xl border border-sidebar-border bg-sidebar-accent/50">
+          <div className="flex items-center justify-between px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+            <span>Message results</span>
+            <span>{searchingMessages ? "Searching…" : messageHits.length}</span>
+          </div>
+          {messageHits.length ? (
+            <div className="max-h-56 overflow-y-auto">
+              {messageHits.map((hit) => (
+                <Link
+                  key={hit.id}
+                  to="/chats/$chatId"
+                  params={{ chatId: hit.chatId }}
+                  onClick={() => setQuery("")}
+                  className="block border-t border-sidebar-border px-3 py-2 transition-colors hover:bg-sidebar-accent"
+                >
+                  <span className="block truncate text-xs font-semibold">{hit.chatTitle}</span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                    {hit.content || hit.attachmentName || "Attachment"}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : !searchingMessages ? (
+            <p className="border-t border-sidebar-border px-3 py-3 text-xs text-muted-foreground">No matching messages.</p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="scroll-slim flex gap-1 overflow-x-auto px-3 pb-2">
         {FILTERS.map((entry) => (
