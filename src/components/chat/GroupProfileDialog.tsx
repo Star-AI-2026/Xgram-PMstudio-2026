@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UserAvatar } from "@/components/UserAvatar";
 import { supabase } from "@/integrations/supabase/client";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { usePresence } from "@/lib/presence";
@@ -123,17 +124,30 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
         if (active) setPeople([]);
         return;
       }
-      const { data, error } = await supabase
+      const publicResult = await supabase
         .from("profiles_public")
         .select("*")
         .or(`display_name.ilike.%${safeTerm}%,username.ilike.%${safeTerm}%`)
         .limit(30);
-      if (!active) return;
-      if (error) {
-        setPeople([]);
-        return;
+      let peopleData = publicResult.data;
+      if (publicResult.error) {
+        if (!isProfilesPublicViewUnavailable(publicResult.error)) {
+          if (active) setPeople([]);
+          return;
+        }
+        const compatibilityResult = await supabase
+          .from("profiles")
+          .select("*")
+          .or(`display_name.ilike.%${safeTerm}%,username.ilike.%${safeTerm}%`)
+          .limit(30);
+        if (compatibilityResult.error) {
+          if (active) setPeople([]);
+          return;
+        }
+        peopleData = compatibilityResult.data;
       }
-      setPeople(((data ?? []) as Profile[]).filter((person) => !memberIds.has(person.id)));
+      if (!active) return;
+      setPeople(((peopleData ?? []) as Profile[]).filter((person) => !memberIds.has(person.id)));
     }, 250);
 
     return () => {
