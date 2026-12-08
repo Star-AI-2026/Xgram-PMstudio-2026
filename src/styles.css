@@ -730,3 +730,222 @@ html[data-visual-style="liquid-glass"] [role="button"]:hover {
 .xgram-attachment-dialog input[type="radio"] {
   accent-color: var(--color-primary);
 }
+
+
+/* Telegram-inspired Liquid Glass refresh (web implementation). */
+html[data-visual-style="liquid-glass"] {
+  --xgram-glass-tint: color-mix(in oklch, var(--color-card) 68%, transparent);
+  --xgram-glass-edge: color-mix(in oklch, var(--color-foreground) 13%, transparent);
+  --xgram-glass-highlight: color-mix(in oklch, white 34%, transparent);
+  --xgram-glass-shadow: 0 12px 34px color-mix(in oklch, var(--color-background) 32%, transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-sidebar-pane,
+html[data-visual-style="liquid-glass"] .xgram-glass-header,
+html[data-visual-style="liquid-glass"] .xgram-glass-subbar,
+html[data-visual-style="liquid-glass"] .composer-shell,
+html[data-visual-style="liquid-glass"] .xgram-attachment-panel,
+html[data-visual-style="liquid-glass"] .xgram-attachment-dialog,
+html[data-visual-style="liquid-glass"] [data-radix-menu-content],
+html[data-visual-style="liquid-glass"] [data-radix-select-content],
+html[data-visual-style="liquid-glass"] [data-radix-popover-content],
+html[data-visual-style="liquid-glass"] [data-radix-dropdown-menu-content],
+html[data-visual-style="liquid-glass"] [data-radix-context-menu-content],
+html[data-visual-style="liquid-glass"] [data-radix-tooltip-content],
+html[data-visual-style="liquid-glass"] .xgram-glass-surface {
+  background: linear-gradient(145deg,
+    color-mix(in oklch, var(--color-card) 78%, white 8%),
+    color-mix(in oklch, var(--color-card) 58%, transparent)) !important;
+  border-color: var(--xgram-glass-edge) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
+  box-shadow: var(--xgram-glass-shadow),
+    0 1px 0 var(--xgram-glass-highlight) inset,
+    0 -1px 0 color-mix(in oklch, var(--color-foreground) 5%, transparent) inset;
+}
+html[data-visual-style="liquid-glass"] .xgram-attachment-overlay {
+  isolation: isolate;
+}
+html[data-visual-style="liquid-glass"] .xgram-attachment-backdrop {
+  background: color-mix(in oklch, black 24%, transparent) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(120%);
+  backdrop-filter: blur(5px) saturate(120%);
+}
+html[data-visual-style="liquid-glass"] .xgram-attachment-panel {
+  border-radius: 26px 26px 0 0;
+  overflow: hidden;
+}
+html[data-visual-style="liquid-glass"] .xgram-attachment-panel::before,
+html[data-visual-style="liquid-glass"] .xgram-glass-surface::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  inset: 1px 8% auto;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, white 78%, transparent), transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-attachment-panel > *,
+html[data-visual-style="liquid-glass"] .xgram-glass-surface > * {
+  position: relative;
+  z-index: 1;
+}
+html[data-visual-style="liquid-glass"] .xgram-glass-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--color-foreground) !important;
+  background: linear-gradient(145deg,
+    color-mix(in oklch, var(--color-card) 70%, white 8%),
+    color-mix(in oklch, var(--color-card) 52%, transparent)) !important;
+  border-color: color-mix(in oklch, var(--color-foreground) 12%, transparent) !important;
+  box-shadow: 0 1px 0 color-mix(in oklch, white 22%, transparent) inset,
+    0 5px 16px color-mix(in oklch, var(--color-background) 18%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+html[data-visual-style="liquid-glass"] .xgram-glass-tile:hover:not(:disabled) {
+  background: linear-gradient(145deg,
+    color-mix(in oklch, var(--color-primary) 16%, var(--color-card)),
+    color-mix(in oklch, var(--color-card) 62%, transparent)) !important;
+  transform: translateY(-2px);
+}
+html[data-visual-style="liquid-glass"] .xgram-voice-player {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--color-foreground) 13%, transparent);
+  background: linear-gradient(145deg,
+    color-mix(in oklch, var(--color-primary) 16%, var(--color-card)),
+    color-mix(in oklch, var(--color-card) 58%, transparent)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  box-shadow: 0 1px 0 color-mix(in oklch, white 32%, transparent) inset,
+    0 8px 24px color-mix(in oklch, var(--color-background) 22%, transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-voice-player::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 48%;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in oklch, white 15%, transparent), transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-voice-play {
+  color: var(--color-primary) !important;
+  background: linear-gradient(145deg, white, color-mix(in oklch, white 86%, var(--color-primary))) !important;
+  border: 1px solid color-mix(in oklch, white 75%, transparent);
+  box-shadow: 0 2px 6px color-mix(in oklch, black 15%, transparent),
+    0 0 0 5px color-mix(in oklch, white 13%, transparent),
+    0 1px 0 white inset;
+}
+html[data-visual-style="liquid-glass"] .xgram-media-viewer {
+  background: color-mix(in oklch, var(--color-background) 82%, black 18%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
+  backdrop-filter: blur(32px) saturate(160%);
+}
+html[data-visual-style="liquid-glass"] .xgram-media-viewer button {
+  color: white !important;
+  background: color-mix(in oklch, white 12%, transparent) !important;
+  border: 1px solid color-mix(in oklch, white 16%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+html[data-visual-style="liquid-glass"] .xgram-sidebar input,
+html[data-visual-style="liquid-glass"] .xgram-sidebar [data-slot="input"],
+html[data-visual-style="liquid-glass"] input:not([type="range"]),
+html[data-visual-style="liquid-glass"] textarea,
+html[data-visual-style="liquid-glass"] [data-slot="textarea"] {
+  background: color-mix(in oklch, var(--color-card) 54%, transparent);
+  border-color: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+html[data-visual-style="liquid-glass"] .xgram-chat-list-item,
+html[data-visual-style="liquid-glass"] .xgram-chat-list-item:hover,
+html[data-visual-style="liquid-glass"] .xgram-chat-list-item[aria-current="page"] {
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+html[data-visual-style="liquid-glass"] [role="menu"],
+html[data-visual-style="liquid-glass"] [role="listbox"],
+html[data-visual-style="liquid-glass"] [data-radix-popper-content-wrapper] > *,
+html[data-visual-style="liquid-glass"] [data-radix-collection-item] {
+  border-color: var(--xgram-glass-edge);
+}
+html[data-visual-style="liquid-glass"] [role="menuitem"]:focus,
+html[data-visual-style="liquid-glass"] [role="option"][data-highlighted],
+html[data-visual-style="liquid-glass"] [data-radix-collection-item]:hover {
+  background: color-mix(in oklch, var(--color-primary) 14%, transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-glass-header,
+html[data-visual-style="liquid-glass"] .xgram-glass-subbar {
+  box-shadow: 0 1px 0 color-mix(in oklch, white 26%, transparent) inset,
+    0 8px 22px color-mix(in oklch, var(--color-background) 14%, transparent);
+}
+html[data-visual-style="liquid-glass"] .xgram-message-bubble {
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+html[data-visual-style="liquid-glass"] .xgram-message-bubble::before {
+  mix-blend-mode: screen;
+  opacity: .48;
+}
+html[data-visual-style="liquid-glass"] .xgram-message-own {
+  background: linear-gradient(150deg,
+    color-mix(in oklch, var(--color-bubble-out) 88%, white 12%),
+    color-mix(in oklch, var(--color-bubble-out) 82%, black 5%)) !important;
+}
+html[data-visual-style="liquid-glass"] .xgram-message-incoming {
+  background: linear-gradient(150deg,
+    color-mix(in oklch, var(--color-card) 82%, white 7%),
+    color-mix(in oklch, var(--color-card) 62%, transparent)) !important;
+}
+html[data-visual-style="liquid-glass"] .composer-shell {
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(190%);
+}
+html[data-visual-style="liquid-glass"] .composer-shell button:not(.xgram-voice-play) {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html[data-visual-style="liquid-glass"] main > header,
+html[data-visual-style="liquid-glass"] .xgram-chat-view > header {
+  background: linear-gradient(145deg,
+    color-mix(in oklch, var(--color-card) 72%, white 7%),
+    color-mix(in oklch, var(--color-card) 54%, transparent));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-color: var(--xgram-glass-edge);
+  box-shadow: 0 1px 0 color-mix(in oklch, white 25%, transparent) inset;
+}
+@supports not ((backdrop-filter: blur(1px))) {
+  html[data-visual-style="liquid-glass"] .xgram-sidebar-pane,
+  html[data-visual-style="liquid-glass"] .xgram-attachment-panel,
+  html[data-visual-style="liquid-glass"] .xgram-glass-tile,
+  html[data-visual-style="liquid-glass"] .xgram-voice-player {
+    background: var(--color-card) !important;
+  }
+}
+@media (max-width: 767px) {
+  html[data-visual-style="liquid-glass"] .xgram-attachment-panel {
+    max-height: min(78dvh, 680px);
+    border-radius: 26px 26px 0 0;
+    padding-bottom: max(env(safe-area-inset-bottom), 14px);
+  }
+  html[data-visual-style="liquid-glass"] .xgram-glass-header {
+    -webkit-backdrop-filter: blur(34px) saturate(190%);
+    backdrop-filter: blur(34px) saturate(190%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-visual-style="liquid-glass"] .xgram-sidebar-pane,
+  html[data-visual-style="liquid-glass"] .xgram-glass-header,
+  html[data-visual-style="liquid-glass"] .xgram-glass-subbar,
+  html[data-visual-style="liquid-glass"] .xgram-attachment-panel,
+  html[data-visual-style="liquid-glass"] .xgram-glass-tile,
+  html[data-visual-style="liquid-glass"] .xgram-voice-player {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
