@@ -1035,3 +1035,37 @@ html[data-visual-style="liquid-glass"] .xgram-messenger-shell > * {
     animation: none !important;
   }
 }
+
+/* Fix the attachment sheet to the actual viewport bottom (portal-safe). */
+.xgram-attachment-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  z-index: 10000 !important;
+  overflow: hidden;
+}
+.xgram-attachment-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+}
+.xgram-attachment-panel {
+  position: fixed !important;
+  inset-inline: 0 !important;
+  top: auto !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+  max-height: min(76dvh, 620px) !important;
+  transform-origin: 50% 100%;
+  border-radius: 26px 26px 0 0;
+  padding-bottom: max(env(safe-area-inset-bottom), 12px);
+}
+@media (max-width: 767px) {
+  .xgram-attachment-panel {
+    max-height: min(78dvh, 680px) !important;
+    border-radius: 24px 24px 0 0;
+  }
+}
+
