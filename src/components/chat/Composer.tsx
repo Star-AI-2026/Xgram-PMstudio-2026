@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Clock, Loader2, Mic, Paperclip, Send, Square, VolumeX, X } from "lucide-react";
+import { BarChart3, Bold, Clock, Code, EyeOff, Italic, Loader2, Mic, Paperclip, Send, Square, Underline, VolumeX, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
@@ -105,6 +105,22 @@ export function Composer({
     },
     [onRecordingChange],
   );
+
+  const applyFormat = (prefix: string, suffix = prefix) => {
+    const textarea = textareaRef.current;
+    const start = textarea?.selectionStart ?? value.length;
+    const end = textarea?.selectionEnd ?? value.length;
+    const selected = value.slice(start, end);
+    const content = selected || "text";
+    const next = `${value.slice(0, start)}${prefix}${content}${suffix}${value.slice(end)}`;
+    setValue(next);
+    const selectionStart = start + prefix.length;
+    const selectionEnd = selectionStart + content.length;
+    requestAnimationFrame(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(selectionStart, selectionEnd);
+    });
+  };
 
   const submit = async () => {
     if (sending || disabled) return;
@@ -292,6 +308,23 @@ export function Composer({
                   {emoji}
                 </button>
               ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button size="icon" variant="ghost" className="size-9 shrink-0" aria-label="Format text" title="Format text">
+              <Bold className="size-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-auto p-2">
+            <div className="flex items-center gap-1">
+              <Button type="button" size="icon" variant="ghost" title="Bold" aria-label="Bold" onClick={() => applyFormat("**")}><Bold className="size-4" /></Button>
+              <Button type="button" size="icon" variant="ghost" title="Italic" aria-label="Italic" onClick={() => applyFormat("*")}><Italic className="size-4" /></Button>
+              <Button type="button" size="icon" variant="ghost" title="Underline" aria-label="Underline" onClick={() => applyFormat("__")}><Underline className="size-4" /></Button>
+              <Button type="button" size="icon" variant="ghost" title="Monospace" aria-label="Monospace" onClick={() => applyFormat("`")}><Code className="size-4" /></Button>
+              <Button type="button" size="icon" variant="ghost" title="Spoiler" aria-label="Spoiler" onClick={() => applyFormat("||")}><EyeOff className="size-4" /></Button>
             </div>
           </PopoverContent>
         </Popover>
