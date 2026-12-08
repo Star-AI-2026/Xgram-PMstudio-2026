@@ -401,6 +401,83 @@ export type Database = {
           },
         ]
       }
+      scheduled_messages: {
+        Row: {
+          attachment_name: string | null
+          attachment_type: string | null
+          attachment_url: string | null
+          chat_id: string
+          content: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          reply_to: string | null
+          send_at: string
+          sender_id: string
+          sent_message_id: string | null
+          status: string
+        }
+        Insert: {
+          attachment_name?: string | null
+          attachment_type?: string | null
+          attachment_url?: string | null
+          chat_id: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          reply_to?: string | null
+          send_at: string
+          sender_id: string
+          sent_message_id?: string | null
+          status?: string
+        }
+        Update: {
+          attachment_name?: string | null
+          attachment_type?: string | null
+          attachment_url?: string | null
+          chat_id?: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          reply_to?: string | null
+          send_at?: string
+          sender_id?: string
+          sent_message_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_messages_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_messages_sent_message_id_fkey"
+            columns: ["sent_message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -511,6 +588,10 @@ export type Database = {
         Returns: boolean
       }
       mark_messages_as_read: { Args: { _chat_id: string }; Returns: number }
+      deliver_due_scheduled_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       set_member_role: {
         Args: { _chat_id: string; _role: string; _user_id: string }
         Returns: undefined
