@@ -1,51 +1,163 @@
-# Xgram feature parity roadmap
+# Xgram — full Telegram parity inventory
 
-This roadmap tracks implemented application behavior, not placeholder buttons.
+This is the complete requested capability inventory. Nothing in the request is intentionally dropped.
+A checkbox means the capability has been implemented and verified in the application, not merely designed.
+- [x] Implemented in the current application code.
+- [~] Partially implemented, or code is present but still requires Supabase migration/service configuration and real-account verification.
+- [ ] Not implemented yet.
 
-## Already present
-- [x] Email/password authentication and password reset
-- [x] Direct chats, groups, channels, contacts and profile pages
-- [x] Realtime messages, typing/recording indicators, online presence and read receipts
-- [x] Text messages, replies, edits, soft deletion, pin/unpin and emoji reactions
-- [x] File, image, video and audio attachments; voice-note recording
-- [x] Group member management and owner/admin/member roles
-- [x] Chat filters, unread counts, pin, mute and archive
-- [x] Saved Messages destination and message multi-select/copy
-- [x] Image viewer with pinch zoom and gallery navigation
-- [x] Message forwarding, multi-message forwarding and bulk deletion of own messages
-- [x] Cross-chat message search (message content)
-- [x] Per-chat shared media/files browser (currently based on loaded messages)
-- [x] Browser notifications for incoming messages while the app tab is hidden
-- [x] Poll creation and voting (public votes, single or multiple choice)
-- [x] Liquid Glass appearance mode; refined glass material for message bubbles, menus and chat surfaces
+## 1. Account and profile
+- [~] Email/password sign-up, sign-in and password reset (phone-number sign-in is not implemented).
+- [ ] Sign-up and login with phone number; SMS verification codes.
+- [ ] QR-code sign-in; passkeys.
+- [ ] Multiple accounts in one client.
+- [~] Display name, username, profile photo, bio, verified mark and online/last-seen status.
+- [ ] First name/last name split, profile video, personal link, birthday, emoji status and profile music.
+- [ ] Device/session list, change phone number and account deletion.
+- [ ] Block users and submit abuse/spam reports.
+- [~] Privacy controls for last seen, profile photo, bio and phone number; database migration and privacy-aware public profile view are in the repository. Apply the migration before using these controls.
 
-## Next implementation phases
-- [ ] Scheduled messages with reliable server-side delivery and cancellation
-- [ ] Silent messages and per-chat notification controls
-- [ ] Delete-for-me vs delete-for-everyone with per-user message visibility
-- [ ] Channel publishing tools, subscriber management and post view counts
-- [ ] Channel/group admin permission matrix and moderation controls
-- [ ] Quiz polls with correct-answer mode and results
-- [ ] Media browser pagination, type filters and date filters
-- [ ] Upload progress, cancellation, retry and resumable uploads
-- [ ] Privacy controls for phone, profile photo, last seen and blocked users
-- [ ] Global search across users, chats, messages, channels and files
-- [ ] Message pagination/virtualization and performance testing on large chats
-- [ ] PWA installability, offline shell and push-notification verification
-- [ ] Accessibility, keyboard navigation, localization and mobile regression testing
+## 2. Private chat and messaging
+- [x] Send and receive text messages in realtime.
+- [x] Edit messages; reply; forward one or multiple messages; pin/unpin; emoji reactions.
+- [x] Copy messages; select multiple messages; bulk-delete messages sent by the current user.
+- [~] Soft-delete messages and render deleted-message state. Separate per-user “delete for me” and “delete for everyone” controls are not complete.
+- [ ] Mentions, hashtags, full rich-text formatting (bold, italic, underline, monospace), spoiler and link previews.
+- [~] Scheduled messages, server-side delivery and cancellation are implemented in code with a pg_cron migration; apply and test the migration on Supabase.
+- [x] Silent-message marker and suppression of this app's hidden-tab browser notification. This does not suppress operating-system push notifications.
+- [ ] View-once messages, disappearing-message timers and auto-delete policies.
+- [ ] Translate messages; transcribe voice messages; shared checklists; location and live-location sharing.
+- [~] Polls with single/multiple choice and quiz mode with a protected answer key/result RPC. Apply the secure-quiz migration.
+- [x] Saved Messages destination.
 
-## Explicitly excluded for this phase
-- [ ] Active-session management and login history
-- [ ] Invite links and join requests
-- [ ] Voice/video calling improvements
-- [ ] Bots and bot API
-- [ ] Two-step verification
+## 3. Files and media
+- [x] Attach images, video, audio and general files (current upload limit: 25 MB).
+- [~] Upload percentage based on actual browser upload progress, cancel, automatic retry and manual retry. Resumable/chunked upload and download progress are not implemented.
+- [x] Shared-media browser with All, Photos, Videos, Audio and Files filters.
+- [ ] Multi-photo albums, original/uncompressed image mode, quality selection and media compression controls.
+- [ ] Internal video/music player with playback speed, subtitles and picture-in-picture.
+- [ ] Download manager, automatic media saving, cache/storage manager and resumable transfer.
 
-## Release gates
-- [ ] Verify every Supabase migration is applied to the connected project
-- [ ] Review RLS policies and storage access for every new data path
-- [ ] Run lint, type-check and production build in GitHub Actions
-- [ ] Test with two real accounts on mobile and desktop
-- [ ] Confirm existing users, messages, groups, channels and storage objects remain intact
+## 4. Contacts
+- [x] Search contacts by display name and username; show profile avatar and verification state.
+- [~] Online indicator, subject to the user's last-seen privacy preference.
+- [ ] Contact sync with device address book, add/remove favorites, categories and custom groups.
+- [ ] Direct-start links, invite contacts and blocked-user management.
+
+## 5. Groups
+- [x] Create group; add members; owner/admin/member roles; member list.
+- [~] Group name, description, public username, public/private status and member permissions for messages, media, files and links. These controls are backed by the chats table and RLS.
+- [ ] Dedicated invite links, expiry/usage limits, join requests and admin approval.
+- [ ] Transfer ownership; per-action admin permission matrix; member restrictions, bans and timed mutes.
+- [ ] Slow Mode, welcome messages, group rules, bulk moderation, anti-spam and banned-word filters.
+- [ ] Admin activity log, group analytics, hidden member list, member tags, Topics/Forum and topic-specific notifications/locking.
+- [ ] Group stories.
+
+## 6. Channels
+- [x] Create channel and use group/channel member management.
+- [~] Public username and admin-only posting policies use existing chat settings.
+- [ ] Subscriber-specific tools, channel post editor, scheduled channel publishing, silent posts, signatures and view counters.
+- [ ] Linked discussion groups, comments, direct messages to channels, suggested posts and approval/rejection queue.
+- [ ] Channel analytics, growth/engagement charts, search across public posts.
+- [ ] Monetization, ads, paid content, giveaways, gifts, Boost and channel stories.
+
+## 7. Stories
+- [ ] Photo/video story publishing, internal camera and gallery picker.
+- [ ] Text, drawing, stickers, emoji, music, links, location, hashtags, polls and questions.
+- [ ] Expiry duration and audience controls: public, contacts, close friends and exclusions.
+- [ ] Viewer list, replies, reactions, reposting, archiving, albums, profile highlights and Stealth Mode.
+
+## 8. Voice and video calls
+- [~] Existing direct audio-call foundations are present; full call experience is not verified.
+- [ ] Private video calls, group calls, call links, participant management and scheduling.
+- [ ] Camera/microphone/speaker controls, camera switching and noise reduction.
+- [ ] Screen sharing with device audio, participant list, raise hand, live reactions and speaker moderation.
+- [ ] Consent-aware call recording, group voice chat, channel livestream and RTMP/OBS support.
+
+## 9. Bots and Bot API
+- [ ] Bot creation and management, tokens, commands, inline keyboard and interactive buttons.
+- [ ] Auto-replies, media/file delivery, group moderation, anti-spam and poll bots.
+- [ ] Store/AI/payment bots, inline bots, webhooks and public Bot API.
+- [ ] Bot permissions, bot-to-bot communication, automation jobs and developer documentation.
+
+## 10. Mini Apps
+- [ ] Embedded apps, full-screen mode, bot connection and direct Mini App links.
+- [ ] In-app games, shops, online payments and monthly subscriptions.
+- [ ] Xgram-account authentication, developer SDK, rewards/referrals, affiliate and Mini App notifications.
+
+## 11. Security and privacy
+- [~] Supabase authentication, RLS and privacy-aware public profile view are present in code. Apply the privacy migration.
+- [ ] Transport/security review and end-to-end encryption (E2EE); Secret Chats.
+- [ ] App lock, PIN, biometrics, two-step verification, recovery email and passkeys.
+- [ ] New-login alerts and active-session management.
+- [ ] Auto-delete, forwarding restrictions and privacy controls for phone, profile, online status, calls and group invites.
+- [ ] Block list, report workflow, anti-impersonation and connected-app permissions.
+
+## 12. Search
+- [~] Search message text across loaded chats.
+- [x] Search within a conversation's currently loaded messages.
+- [ ] Search users, groups, channels, bots and global public content.
+- [ ] Search images/video, files, links, GIFs and stickers.
+- [ ] Search filters by date, sender, media type and archived chats.
+- [ ] Indexed server-side search with pagination and relevance ranking.
+
+## 13. Conversation management
+- [x] Chat pin, mute, archive, unread counts and existing sidebar filters.
+- [ ] User-defined folders; personal/work categories; custom sorting.
+- [ ] Per-chat notification schedules, custom sounds and per-chat backgrounds.
+- [ ] Unread-only view and richer notification controls.
+
+## 14. Stickers and editing tools
+- [~] Basic emoji picker.
+- [ ] Sticker creation, sticker packs, animated stickers, custom emoji and sticker/GIF search.
+- [ ] Image editor, video editor, crop/rotate, filters, text overlay and drawing.
+- [ ] Background removal where supported.
+
+## 15. Premium
+- [ ] Subscription lifecycle, Premium badge and entitlement enforcement.
+- [ ] Higher upload limits, faster downloads and higher usage limits.
+- [ ] Voice/video transcription, custom emoji/stickers, extra reactions and chat translation.
+- [ ] Advanced story settings, anonymous story viewing, app icons and expanded profile features.
+- [ ] Ad removal, group/channel Boost and Premium gifts.
+
+## 16. Stars and digital economy
+- [ ] Stars wallet, purchase/receive/send and transaction history.
+- [ ] Stars payments for bots and Mini Apps; paid content, paid reactions and paid messages.
+- [ ] Channel monetization, gifts, gift upgrades/trading, advertising and affiliate rewards.
+
+## 17. Settings and appearance
+- [x] Light, dark and system theme; Liquid Glass/blur styling.
+- [~] English, Persian and Arabic language options and RTL support; localization needs a full pass.
+- [~] Privacy controls for last seen, profile photo, bio and phone are in code and require the Supabase migration.
+- [ ] User-created themes, accent/background editor, font size, bubble shape and animation controls.
+- [ ] Notification matrix, automatic downloads, cache manager, proxy settings (SOCKS5/MTProto), network usage and call quality.
+
+## 18. Multi-device
+- [~] Web client with messages stored in Supabase and synchronized through realtime.
+- [ ] Native Android, iOS, Windows, macOS and Linux apps.
+- [ ] Contact/media/download synchronization and smartwatch support.
+- [ ] Session management and per-device controls.
+
+## 19. AI
+- [ ] AI assistant; conversation/channel-post summaries; smart translation.
+- [ ] Text correction, rewriting and suggested replies.
+- [ ] Speech-to-text, text-to-speech and AI spam detection.
+- [ ] AI group moderation, custom assistants and semantic search.
+
+## 20. Administration and developer platform
+- [~] Existing admin console, role-aware server functions, audit/security foundation and admin tooling.
+- [ ] Full moderation queue for reports/messages, bot management, subscriptions, payments and advertising.
+- [ ] Server-wide analytics, logs, access control, API rate limits and anti-bot/anti-spam.
+- [ ] Automated backups, tested restoration, infrastructure monitoring and operational alerts.
+- [ ] Public developer API, webhooks, SDK and complete API documentation.
+
+## Current implementation notes and release gates
+- [x] Real upload progress, cancellation and retry are wired to Supabase Storage in the client.
+- [~] Scheduled-message queue, secure quiz answer keys and profile privacy migrations are committed under `supabase/migrations/`; they are not applied by the GitHub Pages deployment workflow.
+- [ ] Apply all pending SQL migrations to the connected Supabase project and verify pg_cron is available for scheduled delivery.
+- [ ] Run lint, type-check and production build; fix all failures.
+- [ ] Test with at least two real accounts on mobile and desktop, including privacy, quiz votes, scheduled delivery and cancellation.
+- [ ] Verify RLS, Storage policies and no disclosure of private profile or quiz-answer data.
+- [ ] Confirm existing users, messages, groups, channels and stored files remain intact.
 
 Never put Supabase service-role keys or private credentials in the public repository.
