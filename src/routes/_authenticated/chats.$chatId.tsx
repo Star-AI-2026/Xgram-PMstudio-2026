@@ -513,6 +513,7 @@ function ChatView() {
     sendAt: string;
     replyTo: string | null;
     onUploadProgress?: (percent: number) => void;
+    signal?: AbortSignal;
   }) => {
     if (!user) throw new Error("Sign in to schedule messages.");
 
