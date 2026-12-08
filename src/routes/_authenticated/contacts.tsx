@@ -148,7 +148,7 @@ function ContactsPage() {
               <UserAvatar
                 name={person.display_name}
                 src={person.avatar_url}
-                online={isUserOnline(person.id)}
+                online={isUserOnline(person.id, person.last_seen)}
                 showPresence
               />
               <div className="min-w-0 flex-1">
@@ -157,7 +157,7 @@ function ContactsPage() {
                   {person.is_verified ? <BadgeCheck className="size-4 text-primary" /> : null}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  @{person.username} · {isUserOnline(person.id) ? t("chat.online") : t("chat.offline")}
+                  @{person.username} · {isUserOnline(person.id, person.last_seen) ? t("chat.online") : t("chat.offline")}
                 </p>
               </div>
               <Button size="sm" variant="secondary" onClick={() => void openChat(person)} disabled={busyId === person.id}>
