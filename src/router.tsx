@@ -9,7 +9,9 @@ export const getRouter = () => {
     routeTree,
     basepath: "/Xgram-PMstudio-2026",
     context: { queryClient },
-    scrollRestoration: true,
+    // Chat/sidebar/message panes manage their own scroll positions. Do not let
+    // router-level restoration replay scrollTop on the messenger shell.
+    scrollRestoration: false,
     defaultPreloadStaleTime: 0,
   });
 
