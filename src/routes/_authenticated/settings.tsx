@@ -53,7 +53,7 @@ const THEMES: { value: ThemeMode; key: "settings.light" | "settings.dark" | "set
 
 function SettingsPage() {
   const { profile, user, signOut } = useAuth();
-  const { theme, setTheme, glassEnabled, setGlassEnabled } = useTheme();
+  const { theme, setTheme, glassEnabled, setGlassEnabled, powerSaving, setPowerSaving } = useTheme();
   const { t, language, setLanguage } = useI18n();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState(
@@ -278,6 +278,20 @@ function SettingsPage() {
 
         <section className="space-y-3">
           <div>
+            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Power Saving</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Reduce visual effects and background activity to save battery. This setting is stored on this device.</p>
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-border p-4">
+            <div className="min-w-0">
+              <Label htmlFor="power-saving" className="text-sm font-semibold">Power Saving Mode</Label>
+              <p className="mt-1 text-xs text-muted-foreground">{powerSaving ? "On — Liquid Glass is disabled" : "Off"}</p>
+            </div>
+            <Switch id="power-saving" checked={powerSaving} onCheckedChange={setPowerSaving} />
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <div>
             <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               <Sparkles className="size-3.5" /> {t("settings.liquidGlass")}
             </h2>
@@ -297,7 +311,8 @@ function SettingsPage() {
             </div>
             <Switch
               id="liquid-glass"
-              checked={glassEnabled}
+              checked={glassEnabled && !powerSaving}
+              disabled={powerSaving}
               onCheckedChange={setGlassEnabled}
               aria-label={t("settings.enableLiquidGlass")}
             />
