@@ -459,7 +459,7 @@ function ChatView() {
     [],
   );
 
-  const send = async ({ content, file, silent = false, onUploadProgress }: { content: string; file?: File | undefined; silent?: boolean; onUploadProgress?: (percent: number) => void }) => {
+  const send = async ({ content, file, silent = false, onUploadProgress, signal }: { content: string; file?: File | undefined; silent?: boolean; onUploadProgress?: (percent: number) => void; signal?: AbortSignal }) => {
     if (!user) return;
 
     if (typingStopTimer.current) clearTimeout(typingStopTimer.current);
@@ -477,7 +477,7 @@ function ChatView() {
     }
 
     let attachment: { path: string; name: string; type: string } | null = null;
-    if (file) attachment = await uploadMedia(file, user.id, { onProgress: onUploadProgress, maxRetries: 2 });
+    if (file) attachment = await uploadMedia(file, user.id, { onProgress: onUploadProgress, signal, maxRetries: 2 });
 
     const { error } = await supabase.from("messages").insert({
       chat_id: chatId,
@@ -505,6 +505,7 @@ function ChatView() {
     sendAt,
     replyTo: scheduledReplyTo,
     onUploadProgress,
+    signal,
   }: {
     content: string;
     file?: File;
@@ -516,7 +517,7 @@ function ChatView() {
     if (!user) throw new Error("Sign in to schedule messages.");
 
     let attachment: { path: string; name: string; type: string } | null = null;
-    if (file) attachment = await uploadMedia(file, user.id, { onProgress: onUploadProgress, maxRetries: 2 });
+    if (file) attachment = await uploadMedia(file, user.id, { onProgress: onUploadProgress, signal, maxRetries: 2 });
 
     const { error } = await supabase.from("scheduled_messages").insert({
       chat_id: chatId,
