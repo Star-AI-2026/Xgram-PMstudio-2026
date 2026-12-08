@@ -49,4 +49,18 @@ GRANT SELECT ON public.profiles_public TO authenticated;
 -- profiles table. Profile updates and the own-row policies remain available.
 REVOKE SELECT ON public.profiles FROM authenticated;
 
+
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+     WHERE pubname = 'supabase_realtime'
+       AND schemaname = 'public'
+       AND tablename = 'profile_privacy_settings'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.profile_privacy_settings;
+  END IF;
+END;
+$;
+
 NOTIFY pgrst, 'reload schema';
