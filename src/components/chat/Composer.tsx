@@ -34,7 +34,7 @@ export function Composer({
   onCreatePoll,
   onScheduleMessage,
 }: {
-  onSend: (payload: { content: string; file?: File | undefined; silent?: boolean; onUploadProgress?: (percent: number) => void }) => Promise<void>;
+  onSend: (payload: { content: string; file?: File | undefined; silent?: boolean; onUploadProgress?: (percent: number) => void; signal?: AbortSignal }) => Promise<void>;
   onTyping: () => void;
   onRecordingChange?: ((recording: boolean) => void) | undefined;
   replyTo: Message | null;
@@ -50,6 +50,7 @@ export function Composer({
     sendAt: string;
     replyTo: string | null;
     onUploadProgress?: (percent: number) => void;
+    signal?: AbortSignal;
   }) => Promise<void>;
 }) {
   const { t } = useI18n();
@@ -119,6 +120,7 @@ export function Composer({
         file: file ?? undefined,
         silent,
         onUploadProgress: file ? setUploadProgress : undefined,
+        signal: uploadController?.signal,
       });
       setValue("");
       setFile(null);
@@ -175,6 +177,7 @@ export function Composer({
         sendAt: scheduledDate.toISOString(),
         replyTo: replyTo?.id ?? null,
         onUploadProgress: file ? setUploadProgress : undefined,
+        signal: uploadController?.signal,
       });
       setValue("");
       setFile(null);
