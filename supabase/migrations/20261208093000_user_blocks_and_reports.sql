@@ -232,7 +232,11 @@ CREATE POLICY calls_insert_caller ON public.calls
     auth.uid() = caller_id
     AND caller_id <> receiver_id
     AND public.can_access_chat(chat_id, auth.uid())
-    AND public.is_chat_member(chat_id, receiver_id)
+    AND EXISTS (
+      SELECT 1 FROM public.chat_members cm
+       WHERE cm.chat_id = calls.chat_id
+         AND cm.user_id = calls.receiver_id
+    )
     AND NOT EXISTS (
       SELECT 1
         FROM public.user_blocks b
@@ -251,14 +255,14 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $fn$
   SELECT _user_id IS NOT DISTINCT FROM auth.uid()
      AND NOT public.is_account_banned(_user_id)
      AND EXISTS (
        SELECT 1 FROM public.chat_members
         WHERE chat_id = _chat_id AND user_id = _user_id
      )
-$;
+$fn$;
 
 CREATE OR REPLACE FUNCTION public.is_chat_admin(_chat_id uuid, _user_id uuid)
 RETURNS boolean
@@ -266,7 +270,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $fn$
   SELECT _user_id IS NOT DISTINCT FROM auth.uid()
      AND NOT public.is_account_banned(_user_id)
      AND EXISTS (
@@ -275,7 +279,7 @@ AS $
           AND user_id = _user_id
           AND role IN ('owner', 'admin')
      )
-$;
+$fn$;
 
 REVOKE ALL ON FUNCTION public.is_chat_member(uuid, uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.is_chat_admin(uuid, uuid) FROM PUBLIC, anon;
