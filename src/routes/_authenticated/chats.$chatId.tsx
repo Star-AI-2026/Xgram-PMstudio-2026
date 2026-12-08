@@ -100,6 +100,7 @@ function ChatView() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const messageCanvasRef = useRef<HTMLDivElement>(null);
   const previousScrollHeightRef = useRef<number | null>(null);
+  const shouldAutoScrollRef = useRef(true);
   const activityChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastTypingSent = useRef(0);
   const typingStopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -294,6 +295,7 @@ function ChatView() {
 
   useEffect(() => {
     setLoading(true);
+    shouldAutoScrollRef.current = true;
     setReplyTo(null);
     setEditing(null);
     setActivity({});
@@ -419,7 +421,7 @@ function ChatView() {
       previousScrollHeightRef.current = null;
       return;
     }
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (shouldAutoScrollRef.current) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
   const otherMemberCount = useMemo(
@@ -543,6 +545,7 @@ function ChatView() {
 
     if (typingStopTimer.current) clearTimeout(typingStopTimer.current);
     sendActivity("idle");
+    shouldAutoScrollRef.current = true;
 
     if (editing) {
       const { error } = await supabase
@@ -1075,7 +1078,7 @@ function ChatView() {
           </div>
         </div>
       ) : null}
-      <div ref={messageCanvasRef} className="xgram-message-canvas scroll-slim flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-4">
+      <div ref={messageCanvasRef} onScroll={(event) => { const element = event.currentTarget; shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 140; }} className="xgram-message-canvas scroll-slim flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-4">
         {hasMoreMessages && !search.trim() ? (
           <div className="flex justify-center px-3 pb-2">
             <Button size="sm" variant="outline" disabled={loadingOlderMessages} onClick={() => void loadOlderMessages()}>
