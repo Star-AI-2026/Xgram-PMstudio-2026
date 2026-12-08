@@ -34,17 +34,58 @@ function SpoilerText({ children }: { children: string }) {
   );
 }
 
+function renderLinkedText(value: string, keyPrefix: string) {
+  const nodes: React.ReactNode[] = [];
+  const matcher = /https?:\/\/[^\s<>"']+/gi;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = matcher.exec(value)) !== null) {
+    const raw = match[0];
+    const href = raw.replace(/[),.!?;:]+$/g, "");
+    if (!href) continue;
+
+    let safeUrl: URL | null = null;
+    try {
+      const parsed = new URL(href);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") safeUrl = parsed;
+    } catch {
+      // Invalid URLs remain ordinary text.
+    }
+    if (!safeUrl) continue;
+
+    if (match.index > cursor) nodes.push(value.slice(cursor, match.index));
+    nodes.push(
+      <a
+        key={keyPrefix + "-link-" + match.index}
+        href={safeUrl.href}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className="break-all text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+      >
+        {href}
+      </a>,
+    );
+    const trailing = raw.slice(href.length);
+    if (trailing) nodes.push(trailing);
+    cursor = match.index + raw.length;
+  }
+
+  if (cursor < value.length) nodes.push(value.slice(cursor));
+  return nodes.length ? nodes : value;
+}
+
 function FormattedMessageText({ text }: { text: string }) {
-  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__|`[^`]+`|\|\|[^|]+\|\|)/g);
+  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__|\u0060[^\u0060]+\u0060|\|\|[^|]+\|\|)/g);
   return (
     <>
       {tokens.map((part, index) => {
-        if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
-        if (part.startsWith("__") && part.endsWith("__")) return <u key={index}>{part.slice(2, -2)}</u>;
-        if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
-        if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-black/10 px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
+        if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{renderLinkedText(part.slice(2, -2), "bold-" + index)}</strong>;
+        if (part.startsWith("__") && part.endsWith("__")) return <u key={index}>{renderLinkedText(part.slice(2, -2), "underline-" + index)}</u>;
+        if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{renderLinkedText(part.slice(1, -1), "italic-" + index)}</em>;
+        if (part.startsWith("\u0060") && part.endsWith("\u0060")) return <code key={index} className="rounded bg-black/10 px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
         if (part.startsWith("||") && part.endsWith("||")) return <SpoilerText key={index}>{part.slice(2, -2)}</SpoilerText>;
-        return <span key={index}>{part}</span>;
+        return <span key={index}>{renderLinkedText(part, "text-" + index)}</span>;
       })}
     </>
   );
