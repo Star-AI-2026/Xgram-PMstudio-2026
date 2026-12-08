@@ -20,7 +20,6 @@ import { usePresence } from "@/lib/presence";
 import {
   fetchMessageReads,
   markMessagesAsRead,
-  getOrCreateDirectChat,
   formatTime,
   type Chat,
   type ChatMember,
