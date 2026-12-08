@@ -1106,7 +1106,7 @@ BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.profile_privacy_settings;
   END IF;
 END;
-$$
+$$;
 
 NOTIFY pgrst, 'reload schema';
 
