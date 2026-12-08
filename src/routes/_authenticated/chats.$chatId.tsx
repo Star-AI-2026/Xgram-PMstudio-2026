@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useCall } from "@/lib/calls";
 import { useI18n } from "@/lib/i18n";
-import { uploadMedia } from "@/lib/media";
+import { removeMedia, uploadMedia } from "@/lib/media";
 import { getCachedChatSnapshot, saveCachedChatSnapshot } from "@/lib/local-cache";
 import { usePresence } from "@/lib/presence";
 import {
@@ -448,7 +448,7 @@ function ChatView() {
     [],
   );
 
-  const send = async ({ content, file, silent = false }: { content: string; file?: File | undefined; silent?: boolean }) => {
+  const send = async ({ content, file, silent = false, onUploadProgress }: { content: string; file?: File | undefined; silent?: boolean; onUploadProgress?: (percent: number) => void }) => {
     if (!user) return;
 
     if (typingStopTimer.current) clearTimeout(typingStopTimer.current);
@@ -466,7 +466,7 @@ function ChatView() {
     }
 
     let attachment: { path: string; name: string; type: string } | null = null;
-    if (file) attachment = await uploadMedia(file, user.id);
+    if (file) attachment = await uploadMedia(file, user.id, { onProgress: onUploadProgress, maxRetries: 2 });
 
     const { error } = await supabase.from("messages").insert({
       chat_id: chatId,
@@ -477,8 +477,13 @@ function ChatView() {
       attachment_type: attachment?.type ?? null,
       attachment_name: attachment?.name ?? null,
     });
+    if (error) {
+      if (attachment?.path) {
+        await removeMedia(attachment.path).catch(() => undefined);
+      }
+      throw error;
+    }
     setReplyTo(null);
-    if (error) throw error;
     await load();
   };
 
