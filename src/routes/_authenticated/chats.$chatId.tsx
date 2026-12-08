@@ -212,6 +212,9 @@ function ChatView() {
     setReplyTo(null);
     setEditing(null);
     setActivity({});
+    setSelectedMessageIds([]);
+    setForwardOpen(false);
+    setForwardMessages([]);
     void load();
   }, [load]);
 
