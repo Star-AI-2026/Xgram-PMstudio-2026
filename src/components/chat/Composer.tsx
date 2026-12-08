@@ -32,6 +32,7 @@ export function Composer({
   onCancelEdit,
   disabled,
   onCreatePoll,
+  onScheduleMessage,
 }: {
   onSend: (payload: { content: string; file?: File | undefined; silent?: boolean; onUploadProgress?: (percent: number) => void }) => Promise<void>;
   onTyping: () => void;
@@ -42,6 +43,14 @@ export function Composer({
   onCancelEdit: () => void;
   disabled?: boolean | undefined;
   onCreatePoll?: (payload: { question: string; options: string[]; multiple: boolean; anonymous: boolean; quiz?: boolean; correctOption?: number }) => Promise<void>;
+  onScheduleMessage?: (payload: {
+    content: string;
+    file?: File;
+    silent: boolean;
+    sendAt: string;
+    replyTo: string | null;
+    onUploadProgress?: (percent: number) => void;
+  }) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [value, setValue] = useState("");
@@ -52,7 +61,9 @@ export function Composer({
   const uploadAbortRef = useRef<AbortController | null>(null);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [pollOpen, setPollOpen] = useState(false);\n  const [scheduleOpen, setScheduleOpen] = useState(false);\n  const [scheduleAt, setScheduleAt] = useState(defaultScheduleValue);
+  const [pollOpen, setPollOpen] = useState(false); 
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleAt, setScheduleAt] = useState(defaultScheduleValue);
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [pollMultiple, setPollMultiple] = useState(false);
