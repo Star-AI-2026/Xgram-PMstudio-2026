@@ -666,8 +666,8 @@ function ChatView() {
       <Dialog open={forwardOpen} onOpenChange={setForwardOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Forward messages</DialogTitle>
-            <DialogDescription>Choose a conversation to send {forwardMessages.length} selected message{forwardMessages.length === 1 ? "" : "s"} to.</DialogDescription>
+            <DialogTitle>{t("chat.forwardMessages")}</DialogTitle>
+            <DialogDescription>{t("chat.chooseForwardChat")} {forwardMessages.length} {forwardMessages.length === 1 ? "message" : "messages"}.</DialogDescription>
           </DialogHeader>
           <label className="text-sm font-medium" htmlFor="forward-target">Conversation</label>
           <select
@@ -676,7 +676,7 @@ function ChatView() {
             onChange={(event) => setForwardTargetId(event.target.value)}
             className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
           >
-            <option value="">Select a conversation…</option>
+            <option value="">{t("chat.selectConversationPlaceholder")}</option>
             {forwardTargets.map((target) => (
               <option key={target.id} value={target.id}>
                 {target.title} · {target.type}
@@ -685,10 +685,10 @@ function ChatView() {
           </select>
           {!forwardTargets.length ? <p className="text-xs text-muted-foreground">No other conversations are available.</p> : null}
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setForwardOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setForwardOpen(false)}>{t("common.cancel")}</Button>
             <Button onClick={() => void forwardSelectedMessages()} disabled={!forwardTargetId || forwardBusy}>
               {forwardBusy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Share2 className="mr-2 size-4" />}
-              Forward
+              {t("chat.forward")}
             </Button>
           </div>
         </DialogContent>
@@ -721,8 +721,8 @@ function ChatView() {
           <span className="text-sm font-medium">{selectedMessageIds.length} selected</span>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => openForward(messages.filter((message) => selectedMessageIds.includes(message.id)))}><Share2 className="mr-1 size-4" />Forward</Button>
-            <Button size="sm" variant="outline" onClick={() => void copySelectedMessages()}>Copy selected</Button>
-            <Button size="sm" variant="destructive" onClick={() => void deleteSelectedMessages()}>Delete mine</Button>
+            <Button size="sm" variant="outline" onClick={() => void copySelectedMessages()}>{t("chat.copySelected")}</Button>
+            <Button size="sm" variant="destructive" onClick={() => void deleteSelectedMessages()}>{t("chat.deleteMine")}</Button>
             <Button size="sm" variant="ghost" onClick={() => setSelectedMessageIds([])}>Cancel</Button>
           </div>
         </div>
