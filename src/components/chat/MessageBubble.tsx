@@ -68,6 +68,8 @@ export function MessageBubble({
   const deleted = Boolean(message.deleted_at);
   const { live } = usePresence();
   const freshSender = live(sender);
+  const silentMessage = Boolean(message.content?.startsWith("__XGRAM_SILENT__:"));
+  const visibleContent = silentMessage ? message.content?.slice("__XGRAM_SILENT__:".length) : message.content;
 
   return (
     <div className={cn("group flex w-full items-center gap-2 px-3", own ? "flex-row-reverse" : "flex-row", selected && "rounded-xl bg-primary/5")}>
@@ -127,10 +129,10 @@ export function MessageBubble({
                   />
                 </div>
               ) : null}
-              {message.content?.startsWith("__XGRAM_POLL__:") ? (
+              {visibleContent?.startsWith("__XGRAM_POLL__:") ? (
                 <PollCard message={message} userId={userId} votes={pollVotes} onVote={(index) => onVotePoll(message, index)} />
               ) : message.content ? (
-                <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+                <p className="text-sm whitespace-pre-wrap break-words">{visibleContent}</p>
               ) : null}
             </>
           )}
@@ -142,6 +144,7 @@ export function MessageBubble({
             )}
           >
             {message.is_pinned ? <Pin className="size-3" /> : null}
+            {silentMessage ? <span title="Sent silently" aria-label="Sent silently">· silent</span> : null}
             {message.edited_at && !deleted ? <span>edited</span> : null}
             {formatTime(message.created_at)}
             {own && !deleted ? (
