@@ -124,7 +124,7 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
         return;
       }
       const { data, error } = await supabase
-        .from("profiles")
+        .from("profiles_public")
         .select("*")
         .or(`display_name.ilike.%${safeTerm}%,username.ilike.%${safeTerm}%`)
         .limit(30);
