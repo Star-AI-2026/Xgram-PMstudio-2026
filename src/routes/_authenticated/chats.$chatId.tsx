@@ -174,9 +174,31 @@ function ChatView() {
         .in("id", ids)
         .order("updated_at", { ascending: false });
       if (chatError) throw chatError;
+      const directIds = (chats ?? []).filter((item) => item.type === "direct").map((item) => item.id);
+      const peerNames = new Map<string, string>();
+      if (directIds.length) {
+        const { data: directMembers, error: directMembersError } = await supabase
+          .from("chat_members")
+          .select("chat_id,user_id")
+          .in("chat_id", directIds)
+          .neq("user_id", user.id);
+        if (directMembersError) throw directMembersError;
+        const peerIds = Array.from(new Set((directMembers ?? []).map((item) => item.user_id)));
+        if (peerIds.length) {
+          const { data: peerProfiles, error: peerProfilesError } = await supabase
+            .from("profiles")
+            .select("id,display_name")
+            .in("id", peerIds);
+          if (peerProfilesError) throw peerProfilesError;
+          const namesById = new Map((peerProfiles ?? []).map((item) => [item.id, item.display_name]));
+          for (const member of directMembers ?? []) {
+            peerNames.set(member.chat_id, namesById.get(member.user_id) ?? "Personal chat");
+          }
+        }
+      }
       if (active) setForwardTargets((chats ?? []).map((item) => ({
         id: item.id,
-        title: item.title ?? (item.type === "direct" ? "Personal chat" : "Untitled"),
+        title: item.title ?? (item.type === "direct" ? peerNames.get(item.id) ?? "Personal chat" : "Untitled"),
         type: item.type,
       })));
     })().catch((error) => {
