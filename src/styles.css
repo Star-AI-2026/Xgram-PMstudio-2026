@@ -949,3 +949,89 @@ html[data-visual-style="liquid-glass"] .xgram-chat-view > header {
     backdrop-filter: none;
   }
 }
+
+
+/* Animated multi-color chat wallpaper with a drifting sky-blue glass orb. */
+html[data-visual-style="liquid-glass"] body {
+  background-color: var(--color-background);
+  background-image: none;
+}
+html[data-visual-style="liquid-glass"] .xgram-messenger-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-background);
+}
+html[data-visual-style="liquid-glass"] .xgram-messenger-shell::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: -28%;
+  background:
+    radial-gradient(ellipse at 18% 18%, oklch(0.76 0.14 220 / 24%), transparent 37%),
+    radial-gradient(ellipse at 84% 20%, oklch(0.68 0.16 285 / 19%), transparent 36%),
+    radial-gradient(ellipse at 70% 82%, oklch(0.76 0.13 178 / 18%), transparent 38%),
+    radial-gradient(ellipse at 25% 78%, oklch(0.68 0.16 250 / 17%), transparent 40%);
+  background-size: 135% 135%;
+  background-position: 0% 0%;
+  animation: xgram-wallpaper-colors 34s ease-in-out infinite alternate;
+  will-change: background-position;
+}
+html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: 8%;
+  left: 12%;
+  width: clamp(190px, 29vw, 440px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%,
+    oklch(0.82 0.13 218 / 62%) 0%,
+    oklch(0.73 0.16 225 / 34%) 38%,
+    oklch(0.68 0.17 245 / 13%) 62%,
+    transparent 74%);
+  filter: blur(34px);
+  opacity: .72;
+  transform: translate3d(0, 0, 0) scale(.9);
+  animation: xgram-sky-orb-drift 29s cubic-bezier(.45, 0, .35, 1) infinite alternate;
+  will-change: transform;
+}
+html[data-visual-style="liquid-glass"] .xgram-messenger-shell > * {
+  position: relative;
+  z-index: 1;
+}
+@keyframes xgram-wallpaper-colors {
+  0% { background-position: 0% 0%; filter: hue-rotate(0deg) saturate(1); }
+  50% { background-position: 45% 55%; filter: hue-rotate(12deg) saturate(1.08); }
+  100% { background-position: 100% 85%; filter: hue-rotate(-8deg) saturate(1.04); }
+}
+@keyframes xgram-sky-orb-drift {
+  0% { transform: translate3d(0, 0, 0) scale(.88); }
+  24% { transform: translate3d(34vw, 10vh, 0) scale(1.08); }
+  52% { transform: translate3d(58vw, 34vh, 0) scale(.94); }
+  78% { transform: translate3d(26vw, 57vh, 0) scale(1.14); }
+  100% { transform: translate3d(4vw, 24vh, 0) scale(.9); }
+}
+@media (max-width: 767px) {
+  html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after {
+    width: clamp(190px, 62vw, 300px);
+    left: 4%;
+    top: 14%;
+    filter: blur(30px);
+  }
+  @keyframes xgram-sky-orb-drift {
+    0% { transform: translate3d(0, 0, 0) scale(.88); }
+    30% { transform: translate3d(42vw, 13vh, 0) scale(1.06); }
+    65% { transform: translate3d(16vw, 42vh, 0) scale(.94); }
+    100% { transform: translate3d(48vw, 58vh, 0) scale(1.08); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-visual-style="liquid-glass"] .xgram-messenger-shell::before,
+  html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after {
+    animation: none !important;
+  }
+}
