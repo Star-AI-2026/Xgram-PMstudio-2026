@@ -71,6 +71,7 @@ function ChatView() {
   const [search, setSearch] = useState("");
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const activityChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -372,6 +373,24 @@ function ChatView() {
     await load();
   };
 
+  const toggleMessageSelection = (message: Message) => {
+    setSelectedMessageIds((current) =>
+      current.includes(message.id) ? current.filter((id) => id !== message.id) : [...current, message.id],
+    );
+  };
+
+  const copySelectedMessages = async () => {
+    const selected = messages.filter((message) => selectedMessageIds.includes(message.id));
+    const text = selected.map((message) => message.content ?? (message.attachment_name ? `[File: ${message.attachment_name}]` : "[Attachment]")).join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`Copied ${selected.length} messages`);
+      setSelectedMessageIds([]);
+    } catch {
+      toast.error("Could not copy selected messages");
+    }
+  };
+
   const saveMessage = async (message: Message) => {
     if (!user || message.deleted_at) return;
     try {
@@ -519,6 +538,15 @@ function ChatView() {
         </div>
       ) : null}
 
+      {selectedMessageIds.length > 0 ? (
+        <div className="flex items-center justify-between border-b border-border bg-card/80 px-3 py-2">
+          <span className="text-sm font-medium">{selectedMessageIds.length} selected</span>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => void copySelectedMessages()}>Copy selected</Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedMessageIds([])}>Cancel</Button>
+          </div>
+        </div>
+      ) : null}
       <div className="xgram-message-canvas scroll-slim flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-4">
         {visibleMessages.length === 0 ? (
           <p className="mt-10 text-center text-sm text-muted-foreground">
@@ -556,6 +584,8 @@ function ChatView() {
                 onPin={(m) => void pin(m)}
                 onReact={(m, emoji) => void react(m, emoji)}
                 onSave={(m) => void saveMessage(m)}
+                selected={selectedMessageIds.includes(message.id)}
+                onSelect={toggleMessageSelection}
                 imageGallery={visibleMessages.filter((item) => item.attachment_url && (item.attachment_type ?? "").startsWith("image/")).map((item) => ({ path: item.attachment_url!, name: item.attachment_name }))}
               />
             );
