@@ -241,6 +241,47 @@ CREATE POLICY calls_insert_caller ON public.calls
     )
   );
 
+
+-- These SECURITY DEFINER helpers were historically callable with an arbitrary
+-- user id. Restrict them to the authenticated caller so they cannot be used to
+-- enumerate other people's membership or admin status.
+CREATE OR REPLACE FUNCTION public.is_chat_member(_chat_id uuid, _user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT _user_id IS NOT DISTINCT FROM auth.uid()
+     AND NOT public.is_account_banned(_user_id)
+     AND EXISTS (
+       SELECT 1 FROM public.chat_members
+        WHERE chat_id = _chat_id AND user_id = _user_id
+     )
+$;
+
+CREATE OR REPLACE FUNCTION public.is_chat_admin(_chat_id uuid, _user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT _user_id IS NOT DISTINCT FROM auth.uid()
+     AND NOT public.is_account_banned(_user_id)
+     AND EXISTS (
+       SELECT 1 FROM public.chat_members
+        WHERE chat_id = _chat_id
+          AND user_id = _user_id
+          AND role IN ('owner', 'admin')
+     )
+$;
+
+REVOKE ALL ON FUNCTION public.is_chat_member(uuid, uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_chat_admin(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_chat_member(uuid, uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_chat_admin(uuid, uuid) TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
 
 
