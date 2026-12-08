@@ -27,7 +27,7 @@ function ChatsLayout() {
     <div className="xgram-messenger-shell flex h-[100dvh] w-full overflow-hidden bg-background">
       <div
         className={cn(
-          "xgram-sidebar-pane w-full min-w-0 border-r border-border md:w-80 lg:w-96",
+          "xgram-sidebar-pane h-full min-h-0 w-full min-w-0 overflow-hidden border-r border-border md:w-80 lg:w-96",
           activeChatId ? "hidden md:block" : "block",
         )}
       >
@@ -38,7 +38,7 @@ function ChatsLayout() {
           onRefresh={() => void refresh()}
         />
       </div>
-      <div className={cn("xgram-chat-pane flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden", activeChatId ? "block" : "hidden md:flex")}>
+      <div className={cn("xgram-chat-pane flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden", activeChatId ? "flex" : "hidden md:flex")}>
         <Outlet />
       </div>
     </div>
