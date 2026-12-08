@@ -1040,6 +1040,7 @@ GRANT EXECUTE ON FUNCTION public.vote_quiz_poll(uuid, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_quiz_vote_result(uuid) TO authenticated;
 
 -- =====================================================================
+-- =====================================================================
 -- Source migration: 20261208092000_profile_privacy.sql
 -- =====================================================================
 -- User-controlled profile privacy. Public profile reads must go through
@@ -1094,7 +1095,7 @@ GRANT SELECT ON public.profiles_public TO authenticated;
 REVOKE SELECT ON public.profiles FROM authenticated;
 
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_publication_tables
