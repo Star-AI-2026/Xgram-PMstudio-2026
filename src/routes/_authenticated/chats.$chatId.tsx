@@ -20,6 +20,7 @@ import { usePresence } from "@/lib/presence";
 import {
   fetchMessageReads,
   markMessagesAsRead,
+  getOrCreateDirectChat,
   formatTime,
   type Chat,
   type ChatMember,
@@ -371,6 +372,26 @@ function ChatView() {
     await load();
   };
 
+  const saveMessage = async (message: Message) => {
+    if (!user || message.deleted_at) return;
+    try {
+      const savedChatId = await getOrCreateDirectChat(user.id, user.id);
+      const { error } = await supabase.from("messages").insert({
+        chat_id: savedChatId,
+        sender_id: user.id,
+        content: message.content,
+        attachment_url: message.attachment_url,
+        attachment_type: message.attachment_type,
+        attachment_name: message.attachment_name,
+      });
+      if (error) throw error;
+      toast.success("Saved to Saved Messages");
+      if (savedChatId === chatId) await load();
+    } catch (error) {
+      toast.error("Could not save message", { description: (error as Error).message });
+    }
+  };
+
   const react = async (message: Message, emoji: string) => {
     if (!user) return;
     const existing = reactions.find(
@@ -534,6 +555,7 @@ function ChatView() {
                 onDelete={(m) => void remove(m)}
                 onPin={(m) => void pin(m)}
                 onReact={(m, emoji) => void react(m, emoji)}
+                onSave={(m) => void saveMessage(m)}
                 imageGallery={visibleMessages.filter((item) => item.attachment_url && (item.attachment_type ?? "").startsWith("image/")).map((item) => ({ path: item.attachment_url!, name: item.attachment_name }))}
               />
             );
