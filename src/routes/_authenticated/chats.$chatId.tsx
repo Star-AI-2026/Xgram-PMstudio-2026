@@ -202,7 +202,7 @@ function ChatView() {
         const peerIds = Array.from(new Set((directMembers ?? []).map((item) => item.user_id)));
         if (peerIds.length) {
           const { data: peerProfiles, error: peerProfilesError } = await supabase
-            .from("profiles")
+            .from("profiles_public")
             .select("id,display_name")
             .in("id", peerIds);
           if (peerProfilesError) throw peerProfilesError;
@@ -380,7 +380,7 @@ function ChatView() {
       ? (peer?.display_name ?? "Conversation")
       : (chat?.title ?? "Untitled");
 
-  const peerOnline = isUserOnline(peer?.id);
+  const peerOnline = isUserOnline(peer?.id, peer?.last_seen);
   const presenceLine = isSaved
     ? t("chat.personalSpace")
     : chat?.type === "direct"
