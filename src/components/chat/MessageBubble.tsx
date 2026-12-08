@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck, BookmarkPlus, CheckCircle2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -15,6 +16,39 @@ import { cn } from "@/lib/utils";
 import { formatTime, type Message, type Profile } from "@/lib/xgram";
 import { usePresence } from "@/lib/presence";
 import { PollCard, type PollVote } from "@/components/chat/PollCard";
+
+function SpoilerText({ children }: { children: string }) {
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => setRevealed((value) => !value)}
+      aria-label={revealed ? "Hide spoiler" : "Reveal spoiler"}
+      className={cn(
+        "rounded px-0.5 transition-[filter,background-color]",
+        revealed ? "bg-muted/50" : "bg-foreground/80 text-transparent blur-[5px] hover:blur-[3px]",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FormattedMessageText({ text }: { text: string }) {
+  const tokens = text.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|__[^_]+__|`[^`]+`|\\|\\|[^|]+\\|\\|)/g);
+  return (
+    <>
+      {tokens.map((part, index) => {
+        if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+        if (part.startsWith("__") && part.endsWith("__")) return <u key={index}>{part.slice(2, -2)}</u>;
+        if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+        if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-black/10 px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
+        if (part.startsWith("||") && part.endsWith("||")) return <SpoilerText key={index}>{part.slice(2, -2)}</SpoilerText>;
+        return <span key={index}>{part}</span>;
+      })}
+    </>
+  );
+}
 
 export type ReactionSummary = { emoji: string; count: number; mine: boolean };
 
@@ -132,7 +166,7 @@ export function MessageBubble({
               {visibleContent?.startsWith("__XGRAM_POLL__:") ? (
                 <PollCard message={message} userId={userId} votes={pollVotes} onVote={(index) => onVotePoll(message, index)} />
               ) : message.content ? (
-                <p className="text-sm whitespace-pre-wrap break-words">{visibleContent}</p>
+                <p className="text-sm whitespace-pre-wrap break-words"><FormattedMessageText text={visibleContent ?? ""} /></p>
               ) : null}
             </>
           )}
