@@ -698,13 +698,37 @@ function ChatView() {
 
   const createPoll = async (poll: { question: string; options: string[]; multiple: boolean; anonymous: boolean; quiz?: boolean; correctOption?: number }) => {
     if (!user) throw new Error("Sign in to create a poll");
-    const { error } = await supabase.from("messages").insert({
-      chat_id: chatId,
-      sender_id: user.id,
-      content: `${POLL_PREFIX}${JSON.stringify(poll)}`,
-      reply_to: replyTo?.id ?? null,
-    });
+
+    // The correct option must never be embedded in the public message content.
+    const { correctOption, ...publicPoll } = poll;
+    const { data: createdMessage, error } = await supabase
+      .from("messages")
+      .insert({
+        chat_id: chatId,
+        sender_id: user.id,
+        content: `${POLL_PREFIX}${JSON.stringify({ ...publicPoll, quiz: Boolean(poll.quiz) })}`,
+        reply_to: replyTo?.id ?? null,
+      })
+      .select("id")
+      .single();
     if (error) throw error;
+
+    if (poll.quiz) {
+      if (typeof correctOption !== "number") {
+        await supabase.from("messages").delete().eq("id", createdMessage.id);
+        throw new Error("Choose the correct answer for this quiz.");
+      }
+      const { error: answerKeyError } = await supabase.from("poll_answer_keys").insert({
+        message_id: createdMessage.id,
+        created_by: user.id,
+        correct_option: correctOption,
+      });
+      if (answerKeyError) {
+        await supabase.from("messages").delete().eq("id", createdMessage.id);
+        throw answerKeyError;
+      }
+    }
+
     setReplyTo(null);
     await load();
   };
@@ -714,7 +738,20 @@ function ChatView() {
     const emoji = `poll:${optionIndex}`;
     const mine = reactions.filter((reaction) => reaction.message_id === message.id && reaction.user_id === user.id && reaction.emoji.startsWith("poll:"));
     const selected = mine.find((reaction) => reaction.emoji === emoji);
-    const pollData = JSON.parse(message.content?.slice(POLL_PREFIX.length) ?? "{}") as { multiple?: boolean };
+    const pollData = JSON.parse(message.content?.slice(POLL_PREFIX.length) ?? "{}") as { multiple?: boolean; quiz?: boolean; correctOption?: number };
+
+    if (pollData.quiz && typeof pollData.correctOption !== "number") {
+      const { error } = await supabase.rpc("vote_quiz_poll", {
+        _message_id: message.id,
+        _option_index: optionIndex,
+      });
+      if (error) {
+        toast.error("Quiz answer could not be saved", { description: error.message });
+        return;
+      }
+      await load();
+      return;
+    }
     const removeIds = selected
       ? (pollData.multiple ? [selected.id] : mine.map((reaction) => reaction.id))
       : (pollData.multiple ? [] : mine.map((reaction) => reaction.id));
