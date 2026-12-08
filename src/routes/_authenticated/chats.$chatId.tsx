@@ -610,7 +610,7 @@ function ChatView() {
     }
   };
 
-  const createPoll = async (poll: { question: string; options: string[]; multiple: boolean; anonymous: boolean }) => {
+  const createPoll = async (poll: { question: string; options: string[]; multiple: boolean; anonymous: boolean; quiz?: boolean; correctOption?: number }) => {
     if (!user) throw new Error("Sign in to create a poll");
     const { error } = await supabase.from("messages").insert({
       chat_id: chatId,
