@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 import { Download, FileText, Loader2, Play, Pause, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, AudioLines, Volume2, Languages } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -140,7 +140,7 @@ export function MessageAttachment({
       if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
       return Math.floor(seconds / 60) + ":" + Math.floor(seconds % 60).toString().padStart(2, "0");
     };
-    const seekAudio = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const seekAudio = (event: ChangeEvent<HTMLInputElement>) => {
       const nextTime = Number(event.target.value);
       if (audioRef.current && Number.isFinite(nextTime)) { audioRef.current.currentTime = nextTime; setAudioTime(nextTime); }
     };
@@ -169,7 +169,7 @@ export function MessageAttachment({
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-medium"><AudioLines className="size-3.5 opacity-70" /><span>{audioError ? "Audio unavailable" : audioBuffering && !audioReady ? "Loading audio…" : audioPlaying ? "Playing voice message" : "Voice message"}</span></div>
-            <button type="button" className="rounded-full bg-white/15 p-2 text-current/80 transition-colors hover:bg-white/25" aria-label="Convert voice to text" title="Convert voice to text"><Languages className="size-4" /></button>
+            <button type="button" disabled className="rounded-full bg-white/15 p-2 text-current/50" aria-label="Voice transcription service not configured" title="Voice-to-text service is not configured yet"><Languages className="size-4" /></button>
           </div>
           <div className="relative flex h-9 items-center">
             <div className="absolute inset-x-0 flex h-full items-center justify-between gap-[2px]" aria-hidden="true">
