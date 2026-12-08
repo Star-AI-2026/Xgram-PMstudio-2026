@@ -419,17 +419,17 @@ export function Composer({
         onArticle={() => { setAttachmentOpen(false); toast.info("Paste a link in the message field to share an article."); textareaRef.current?.focus(); }}
       />
       <Dialog open={pollOpen} onOpenChange={setPollOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="xgram-attachment-dialog max-w-md">
           <DialogHeader><DialogTitle>Create a poll</DialogTitle><DialogDescription>Ask a question and add at least two options.</DialogDescription></DialogHeader>
           <label className="text-sm font-medium" htmlFor="poll-question">Question</label>
           <input id="poll-question" value={pollQuestion} onChange={(event) => setPollQuestion(event.target.value)} maxLength={240} placeholder="What should we do?" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" />
           <div className="space-y-2">
             {pollOptions.map((option, index) => <div key={index} className="flex gap-2"><input value={option} onChange={(event) => setPollOptions((current) => current.map((item, i) => i === index ? event.target.value : item))} maxLength={120} placeholder={`Option ${index + 1}`} className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm" /><Button type="button" size="icon" variant="ghost" disabled={pollOptions.length <= 2} onClick={() => setPollOptions((current) => current.filter((_, i) => i !== index))}><X className="size-4" /></Button></div>)}
-            {pollOptions.length < 10 ? <Button type="button" size="sm" variant="outline" onClick={() => setPollOptions((current) => [...current, ""])}>Add option</Button> : null}
+            {pollOptions.length < 10 ? <Button type="button" size="sm" variant="outline" className="xgram-action-button" onClick={() => setPollOptions((current) => [...current, ""])}>Add option</Button> : null}
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollQuiz} onChange={(event) => { setPollQuiz(event.target.checked); if (event.target.checked) setPollMultiple(false); }} /> Quiz mode (one correct answer)</label>
           {pollQuiz ? <div className="space-y-2 rounded-lg border border-border p-3"><p className="text-sm font-medium">Choose the correct answer</p>{pollOptions.map((option, index) => option.trim() ? <label key={index} className="flex items-center gap-2 text-sm"><input type="radio" name="poll-correct-answer" checked={correctOption === index} onChange={() => setCorrectOption(index)} />{option.trim()}</label> : null)}</div> : <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollMultiple} onChange={(event) => setPollMultiple(event.target.checked)} /> Allow multiple answers</label>}
-          <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setPollOpen(false)}>Cancel</Button><Button onClick={() => void submitPoll()} disabled={!pollQuestion.trim() || pollOptions.filter((option) => option.trim()).length < 2 || pollSending}>{pollSending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}Create poll</Button></div>
+          <div className="flex justify-end gap-2"><Button variant="ghost" className="xgram-action-button" onClick={() => setPollOpen(false)}>Cancel</Button><Button className="xgram-action-button xgram-action-primary" onClick={() => void submitPoll()} disabled={!pollQuestion.trim() || pollOptions.filter((option) => option.trim()).length < 2 || pollSending}>{pollSending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}Create poll</Button></div>
         </DialogContent>
       </Dialog>
       <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
