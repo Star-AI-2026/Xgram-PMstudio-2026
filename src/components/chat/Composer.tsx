@@ -106,8 +106,10 @@ export function Composer({
     if (!question || options.length < 2 || options.length > 10 || !onCreatePoll || pollSending) return;
     setPollSending(true);
     try {
-      if (pollQuiz && (correctOption < 0 || correctOption >= options.length)) return;
-      await onCreatePoll({ question, options, multiple: pollQuiz ? false : pollMultiple, anonymous: false, quiz: pollQuiz, correctOption: pollQuiz ? correctOption : undefined });
+      const correctAnswer = pollOptions[correctOption]?.trim();
+      const correctIndex = pollQuiz ? options.indexOf(correctAnswer ?? "") : undefined;
+      if (pollQuiz && (correctIndex === undefined || correctIndex < 0)) { toast.error("Choose the correct answer"); return; }
+      await onCreatePoll({ question, options, multiple: pollQuiz ? false : pollMultiple, anonymous: false, quiz: pollQuiz, correctOption: correctIndex });
       setPollQuestion(""); setPollOptions(["", ""]); setPollMultiple(false); setPollQuiz(false); setCorrectOption(0); setPollOpen(false);
     } catch (error) {
       toast.error("Poll could not be created", { description: (error as Error).message });
