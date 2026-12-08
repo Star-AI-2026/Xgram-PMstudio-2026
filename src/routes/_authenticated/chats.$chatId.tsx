@@ -1,10 +1,11 @@
 import { freshChannel } from "@/lib/realtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Phone, Search, Video, X, BadgeCheck } from "lucide-react";
+import { ArrowLeft, Loader2, Phone, Search, Video, X, BadgeCheck, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Composer } from "@/components/chat/Composer";
 import { MessageBubble, type MessageStatus, type ReactionSummary } from "@/components/chat/MessageBubble";
@@ -71,6 +72,11 @@ function ChatView() {
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
+  const [forwardOpen, setForwardOpen] = useState(false);
+  const [forwardMessages, setForwardMessages] = useState<Message[]>([]);
+  const [forwardTargets, setForwardTargets] = useState<{ id: string; title: string; type: string }[]>([]);
+  const [forwardTargetId, setForwardTargetId] = useState("");
+  const [forwardBusy, setForwardBusy] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const activityChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -143,6 +149,37 @@ function ChatView() {
 
     setLoading(false);
   }, [chatId, user?.id]);
+
+  useEffect(() => {
+    if (!forwardOpen || !user) return;
+    let active = true;
+    void (async () => {
+      const { data: memberships, error: memberError } = await supabase
+        .from("chat_members")
+        .select("chat_id")
+        .eq("user_id", user.id);
+      if (memberError) throw memberError;
+      const ids = Array.from(new Set((memberships ?? []).map((item) => item.chat_id))).filter((id) => id !== chatId);
+      if (!ids.length) {
+        if (active) setForwardTargets([]);
+        return;
+      }
+      const { data: chats, error: chatError } = await supabase
+        .from("chats")
+        .select("id,title,type")
+        .in("id", ids)
+        .order("updated_at", { ascending: false });
+      if (chatError) throw chatError;
+      if (active) setForwardTargets((chats ?? []).map((item) => ({
+        id: item.id,
+        title: item.title ?? (item.type === "direct" ? "Personal chat" : "Untitled"),
+        type: item.type,
+      })));
+    })().catch((error) => {
+      if (active) toast.error("Could not load chats", { description: (error as Error).message });
+    });
+    return () => { active = false; };
+  }, [forwardOpen, user?.id, chatId]);
 
   useEffect(() => {
     setLoading(true);
@@ -372,6 +409,44 @@ function ChatView() {
     await load();
   };
 
+  const openForward = (items: Message[]) => {
+    const eligible = items.filter((message) => !message.deleted_at);
+    if (!eligible.length) {
+      toast.error("Deleted messages cannot be forwarded");
+      return;
+    }
+    setForwardMessages(eligible);
+    setForwardTargetId("");
+    setForwardOpen(true);
+  };
+
+  const forwardSelectedMessages = async () => {
+    if (!user || !forwardTargetId || !forwardMessages.length || forwardBusy) return;
+    setForwardBusy(true);
+    const rows = forwardMessages.map((message) => {
+      const senderName = profiles.get(message.sender_id)?.display_name ?? "Unknown";
+      return {
+        chat_id: forwardTargetId,
+        sender_id: user.id,
+        content: message.content ? `Forwarded from ${senderName}:\\n${message.content}` : `Forwarded from ${senderName}`,
+        attachment_url: message.attachment_url,
+        attachment_type: message.attachment_type,
+        attachment_name: message.attachment_name,
+        reply_to: null,
+      };
+    });
+    const { error } = await supabase.from("messages").insert(rows);
+    setForwardBusy(false);
+    if (error) {
+      toast.error("Forward failed", { description: error.message });
+      return;
+    }
+    toast.success(`Forwarded ${rows.length} message${rows.length === 1 ? "" : "s"}`);
+    setForwardOpen(false);
+    setForwardMessages([]);
+    setSelectedMessageIds([]);
+  };
+
   const toggleMessageSelection = (message: Message) => {
     setSelectedMessageIds((current) =>
       current.includes(message.id) ? current.filter((id) => id !== message.id) : [...current, message.id],
@@ -543,6 +618,36 @@ function ChatView() {
           <Video className="size-5" />
         </Button>
       </header>
+      <Dialog open={forwardOpen} onOpenChange={setForwardOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Forward messages</DialogTitle>
+            <DialogDescription>Choose a conversation to send {forwardMessages.length} selected message{forwardMessages.length === 1 ? "" : "s"} to.</DialogDescription>
+          </DialogHeader>
+          <label className="text-sm font-medium" htmlFor="forward-target">Conversation</label>
+          <select
+            id="forward-target"
+            value={forwardTargetId}
+            onChange={(event) => setForwardTargetId(event.target.value)}
+            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            <option value="">Select a conversation…</option>
+            {forwardTargets.map((target) => (
+              <option key={target.id} value={target.id}>
+                {target.title} · {target.type}
+              </option>
+            ))}
+          </select>
+          {!forwardTargets.length ? <p className="text-xs text-muted-foreground">No other conversations are available.</p> : null}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setForwardOpen(false)}>Cancel</Button>
+            <Button onClick={() => void forwardSelectedMessages()} disabled={!forwardTargetId || forwardBusy}>
+              {forwardBusy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Share2 className="mr-2 size-4" />}
+              Forward
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       {chat.type !== "direct" ? (
         <GroupProfileDialog
           open={infoOpen}
@@ -570,6 +675,7 @@ function ChatView() {
         <div className="flex items-center justify-between border-b border-border bg-card/80 px-3 py-2">
           <span className="text-sm font-medium">{selectedMessageIds.length} selected</span>
           <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => openForward(messages.filter((message) => selectedMessageIds.includes(message.id)))}><Share2 className="mr-1 size-4" />Forward</Button>
             <Button size="sm" variant="outline" onClick={() => void copySelectedMessages()}>Copy selected</Button>
             <Button size="sm" variant="ghost" onClick={() => setSelectedMessageIds([])}>Cancel</Button>
           </div>
@@ -612,6 +718,7 @@ function ChatView() {
                 onPin={(m) => void pin(m)}
                 onReact={(m, emoji) => void react(m, emoji)}
                 onSave={(m) => void saveMessage(m)}
+                onForward={(m) => openForward([m])}
                 selected={selectedMessageIds.includes(message.id)}
                 onSelect={toggleMessageSelection}
                 imageGallery={visibleMessages.filter((item) => item.attachment_url && (item.attachment_type ?? "").startsWith("image/")).map((item) => ({ path: item.attachment_url!, name: item.attachment_name }))}
