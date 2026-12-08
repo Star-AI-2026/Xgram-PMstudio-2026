@@ -36,7 +36,7 @@ export async function searchProfiles(
   const select = "id, username, display_name, avatar_url, is_verified, last_seen";
 
   const usernameRequest = supabase
-    .from("profiles")
+    .from("profiles_public")
     .select(select)
     .neq("id", currentUserId)
     .ilike("username", pattern)
@@ -46,7 +46,7 @@ export async function searchProfiles(
   const nameRequest = usernameOnly
     ? null
     : supabase
-        .from("profiles")
+        .from("profiles_public")
         .select(select)
         .neq("id", currentUserId)
         .ilike("display_name", pattern)
