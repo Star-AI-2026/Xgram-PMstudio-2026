@@ -323,7 +323,7 @@ function ChatView() {
     // Database changes: unique topic per mount so a re-run never reuses a channel
     // that is still subscribed (supabase.channel() returns existing topics).
     const dbChannel = supabase
-      .channel(`chat-db-${chatId}-${crypto.randomUUID()}`)
+      .channel(`chat-db-${chatId}-${crypto.randomUUID()}`, { config: { private: true } })
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` },
@@ -362,7 +362,7 @@ function ChatView() {
       .subscribe();
 
     // Live activity is broadcast and needs a topic shared by every member.
-    const channel = freshChannel(`chat-${chatId}`)
+    const channel = freshChannel(`chat-${chatId}`, { config: { private: true } })
       .on("broadcast", { event: "activity" }, ({ payload }) => {
         const data = payload as { id?: string; name?: string; kind?: ActivityKind | "idle" };
         if (!data.id || data.id === user?.id) return;
