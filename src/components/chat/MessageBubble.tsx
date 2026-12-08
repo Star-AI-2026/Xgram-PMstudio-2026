@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck, BookmarkPlus, CheckCircle2 } from "lucide-react";
+import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck, BookmarkPlus, CheckCircle2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -35,6 +35,7 @@ export function MessageBubble({
   onPin,
   onReact,
   onSave,
+  onForward,
   selected,
   onSelect,
   imageGallery,
@@ -52,6 +53,7 @@ export function MessageBubble({
   onPin: (message: Message) => void;
   onReact: (message: Message, emoji: string) => void;
   onSave: (message: Message) => void;
+  onForward: (message: Message) => void;
   selected: boolean;
   onSelect: (message: Message) => void;
   imageGallery: { path: string; name: string | null }[];
@@ -194,6 +196,9 @@ export function MessageBubble({
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onSave(message)}>
                 <BookmarkPlus className="size-4" /> Save to Saved Messages
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onForward(message)}>
+                <Share2 className="size-4" /> Forward
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
