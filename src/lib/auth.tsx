@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 import { clearUserCache } from "@/lib/local-cache";
 import type { Profile } from "@/lib/xgram";
 
@@ -25,9 +26,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadProfile = useCallback(async (userId: string, strict = false) => {
     try {
-      const { data, error } = await supabase.from("profiles_public").select("*").eq("id", userId).maybeSingle();
-      if (error) throw error;
-      setProfile((data as Profile | null) ?? null);
+      const publicResult = await supabase.from("profiles_public").select("*").eq("id", userId).maybeSingle();
+      let profileData = publicResult.data;
+      if (publicResult.error) {
+        if (!isProfilesPublicViewUnavailable(publicResult.error)) throw publicResult.error;
+        const compatibilityResult = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+        if (compatibilityResult.error) throw compatibilityResult.error;
+        profileData = compatibilityResult.data;
+      }
+      setProfile((profileData as Profile | null) ?? null);
     } catch {
       if (strict) throw new Error("Profile synchronization failed");
       // A failed profile read must never take the whole app down.
