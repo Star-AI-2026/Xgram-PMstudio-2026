@@ -84,7 +84,9 @@ function ChatView() {
   const typingStopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cacheHydratedFor = useRef<string | null>(null);
   const myMembershipRef = useRef<ChatMember | undefined>(undefined);
-  myMembershipRef.current = members.find((member) => member.user_id === user?.id);
+  useEffect(() => {
+    myMembershipRef.current = members.find((member) => member.user_id === user?.id);
+  }, [members, user?.id]);
 
   const load = useCallback(async () => {
     const cacheKey = user ? `${user.id}:${chatId}` : null;
