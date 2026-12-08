@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Bell, Check, Globe, LogOut, Monitor, Moon, Sparkles, Sun, User } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import { LANGUAGES, useI18n, type Language } from "@/lib/i18n";
 import { useTheme, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,23 @@ export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
 });
 
+type PrivacyField = "show_last_seen" | "show_profile_photo" | "show_bio" | "show_phone";
+type PrivacyPreferences = Record<PrivacyField, boolean>;
+
+const DEFAULT_PRIVACY: PrivacyPreferences = {
+  show_last_seen: true,
+  show_profile_photo: true,
+  show_bio: true,
+  show_phone: false,
+};
+
+const PRIVACY_OPTIONS: { key: PrivacyField; label: string; description: string }[] = [
+  { key: "show_last_seen", label: "Last seen and online status", description: "Let other users see when you were last active." },
+  { key: "show_profile_photo", label: "Profile photo", description: "Show your profile picture to other users." },
+  { key: "show_bio", label: "Bio", description: "Show your profile biography to other users." },
+  { key: "show_phone", label: "Phone number", description: "Show your phone number on your public profile." },
+];
+
 const THEMES: { value: ThemeMode; key: "settings.light" | "settings.dark" | "settings.system"; icon: typeof Sun }[] = [
   { value: "light", key: "settings.light", icon: Sun },
   { value: "dark", key: "settings.dark", icon: Moon },
@@ -41,6 +59,57 @@ function SettingsPage() {
     typeof Notification !== "undefined" && Notification.permission === "granted",
   );
   const [sounds, setSounds] = useState(true);
+  const [privacy, setPrivacy] = useState<PrivacyPreferences>(DEFAULT_PRIVACY);
+  const [privacyLoading, setPrivacyLoading] = useState(true);
+  const [privacySaving, setPrivacySaving] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setPrivacyLoading(false);
+      return;
+    }
+    let active = true;
+    setPrivacyLoading(true);
+    void supabase
+      .from("profile_privacy_settings")
+      .select("show_last_seen,show_profile_photo,show_bio,show_phone")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          toast.error("Could not load privacy settings", { description: error.message });
+        } else if (data) {
+          setPrivacy({
+            show_last_seen: data.show_last_seen,
+            show_profile_photo: data.show_profile_photo,
+            show_bio: data.show_bio,
+            show_phone: data.show_phone,
+          });
+        }
+        setPrivacyLoading(false);
+      });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const updatePrivacy = async (key: PrivacyField, value: boolean) => {
+    if (!user || privacySaving) return;
+    const previous = privacy;
+    const next = { ...privacy, [key]: value };
+    setPrivacy(next);
+    setPrivacySaving(true);
+    const { error } = await supabase.from("profile_privacy_settings").upsert(
+      { user_id: user.id, ...next },
+      { onConflict: "user_id" },
+    );
+    setPrivacySaving(false);
+    if (error) {
+      setPrivacy(previous);
+      toast.error("Privacy setting could not be saved", { description: error.message });
+      return;
+    }
+    toast.success("Privacy settings saved");
+  };
 
   const currentLabel = LANGUAGES.find((entry) => entry.code === language)?.label ?? "English";
 
@@ -163,6 +232,29 @@ function SettingsPage() {
               onCheckedChange={setGlassEnabled}
               aria-label={t("settings.enableLiquidGlass")}
             />
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Privacy</h2>
+            <p className="mt-1 text-xs text-muted-foreground">These settings are enforced when other users load your public profile.</p>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-border">
+            {PRIVACY_OPTIONS.map((option, index) => (
+              <div key={option.key} className={cn("flex items-center justify-between gap-4 p-4", index > 0 && "border-t border-border")}>
+                <div className="min-w-0">
+                  <Label htmlFor={`privacy-${option.key}`} className="text-sm">{option.label}</Label>
+                  <p className="mt-1 text-xs text-muted-foreground">{option.description}</p>
+                </div>
+                <Switch
+                  id={`privacy-${option.key}`}
+                  checked={privacy[option.key]}
+                  disabled={privacyLoading || privacySaving}
+                  onCheckedChange={(checked) => void updatePrivacy(option.key, checked)}
+                />
+              </div>
+            ))}
           </div>
         </section>
 
