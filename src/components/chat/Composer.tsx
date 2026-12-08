@@ -289,6 +289,7 @@ export function Composer({
             const selected = event.target.files?.[0];
             if (selected) setFile(selected);
             event.target.value = "";
+            setAttachmentOpen(false);
           }}
         />
 
