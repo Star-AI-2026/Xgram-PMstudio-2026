@@ -75,6 +75,7 @@ function ChatView() {
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
+  const [mediaFilter, setMediaFilter] = useState<"all" | "images" | "videos" | "audio" | "files">("all");
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [forwardMessages, setForwardMessages] = useState<Message[]>([]);
@@ -393,6 +394,14 @@ function ChatView() {
     () => messages.filter((message) => message.attachment_url && !message.deleted_at),
     [messages],
   );
+  const filteredMediaMessages = useMemo(() => mediaMessages.filter((message) => {
+    const mime = message.attachment_type ?? "";
+    if (mediaFilter === "all") return true;
+    if (mediaFilter === "images") return mime.startsWith("image/");
+    if (mediaFilter === "videos") return mime.startsWith("video/");
+    if (mediaFilter === "audio") return mime.startsWith("audio/");
+    return !mime.startsWith("image/") && !mime.startsWith("video/") && !mime.startsWith("audio/");
+  }), [mediaMessages, mediaFilter]);
   const imageGallery = useMemo(
     () => mediaMessages
       .filter((message) => (message.attachment_type ?? "").startsWith("image/"))
@@ -775,11 +784,16 @@ function ChatView() {
         <DialogContent className="max-h-[85vh] max-w-2xl overflow-hidden">
           <DialogHeader>
             <DialogTitle>{t("chat.sharedMedia")}</DialogTitle>
-            <DialogDescription>{mediaMessages.length} {t("chat.sharedItems")}</DialogDescription>
+            <DialogDescription>{filteredMediaMessages.length} / {mediaMessages.length} {t("chat.sharedItems")}</DialogDescription>
           </DialogHeader>
-          {mediaMessages.length ? (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter shared media">
+            {([ ["all", "All"], ["images", "Photos"], ["videos", "Videos"], ["audio", "Audio"], ["files", "Files"] ] as const).map(([key, label]) => (
+              <Button key={key} type="button" size="sm" variant={mediaFilter === key ? "default" : "outline"} onClick={() => setMediaFilter(key)}>{label}</Button>
+            ))}
+          </div>
+          {filteredMediaMessages.length ? (
             <div className="scroll-slim grid max-h-[65vh] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
-              {mediaMessages.map((message) => (
+              {filteredMediaMessages.map((message) => (
                 <div key={message.id} className="min-w-0 overflow-hidden rounded-xl border border-border p-2">
                   <MessageAttachment
                     path={message.attachment_url!}
