@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Loader2, Mic, Paperclip, Send, Square, X } from "lucide-react";
+import { BarChart3, Loader2, Mic, Paperclip, Send, Square, VolumeX, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
@@ -27,7 +27,7 @@ export function Composer({
   disabled,
   onCreatePoll,
 }: {
-  onSend: (payload: { content: string; file?: File | undefined }) => Promise<void>;
+  onSend: (payload: { content: string; file?: File | undefined; silent?: boolean }) => Promise<void>;
   onTyping: () => void;
   onRecordingChange?: ((recording: boolean) => void) | undefined;
   replyTo: Message | null;
@@ -48,6 +48,7 @@ export function Composer({
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [pollMultiple, setPollMultiple] = useState(false);
   const [pollSending, setPollSending] = useState(false);
+  const [silent, setSilent] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -87,7 +88,7 @@ export function Composer({
     if (!value.trim() && !file) return;
     setSending(true);
     try {
-      await onSend({ content: value.trim(), file: file ?? undefined });
+      await onSend({ content: value.trim(), file: file ?? undefined, silent });
       setValue("");
       setFile(null);
     } catch (error) {
@@ -238,6 +239,8 @@ export function Composer({
             recording && "text-destructive",
           )}
         />
+
+        <Button size="icon" variant={silent ? "secondary" : "ghost"} className={`size-9 shrink-0 ${silent ? "text-primary" : ""}`} onClick={() => setSilent((current) => !current)} aria-label={silent ? "Turn off silent message" : "Send silently"} title={silent ? "Silent message is on" : "Send silently"}><VolumeX className="size-4" /></Button>
 
         {value.trim() || file ? (
           <Button
