@@ -60,7 +60,12 @@ AS $$
 DECLARE
   _type text;
 BEGIN
-  IF _user_id IS NULL OR NOT public.is_chat_member(_chat_id, _user_id) THEN
+  -- Callers may only ask about their own access; otherwise this function
+  -- would become a membership/block-state probing oracle.
+  IF _user_id IS NULL OR _user_id IS DISTINCT FROM auth.uid() THEN
+    RETURN false;
+  END IF;
+  IF NOT public.is_chat_member(_chat_id, _user_id) THEN
     RETURN false;
   END IF;
 
@@ -227,7 +232,13 @@ CREATE POLICY calls_insert_caller ON public.calls
     auth.uid() = caller_id
     AND caller_id <> receiver_id
     AND public.can_access_chat(chat_id, auth.uid())
-    AND public.can_access_chat(chat_id, receiver_id)
+    AND public.is_chat_member(chat_id, receiver_id)
+    AND NOT EXISTS (
+      SELECT 1
+        FROM public.user_blocks b
+       WHERE (b.blocker_id = auth.uid() AND b.blocked_id = receiver_id)
+          OR (b.blocker_id = receiver_id AND b.blocked_id = auth.uid())
+    )
   );
 
 NOTIFY pgrst, 'reload schema';
