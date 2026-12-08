@@ -1,4 +1,4 @@
-import { BarChart3, Check, Vote } from "lucide-react";
+import { BarChart3, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Message } from "@/lib/xgram";
 
