@@ -100,7 +100,7 @@ export function MessageAttachment({
           <img src={url} alt={name ?? "Shared image"} loading="lazy" className="max-h-72 w-full max-w-xs rounded-xl object-cover transition-transform hover:scale-[1.01]" />
         </button>
         <Dialog open={viewerOpen} onOpenChange={(open) => { setViewerOpen(open); if (!open) resetViewer(); }}>
-          <DialogContent className="h-[min(92dvh,900px)] w-[min(96vw,1200px)] max-w-none border-none bg-black/95 p-2 text-white shadow-none">
+          <DialogContent className="xgram-media-viewer h-[min(92dvh,900px)] w-[min(96vw,1200px)] max-w-none border-none bg-black/95 p-2 text-white shadow-none">
             <DialogTitle className="sr-only">{currentName}</DialogTitle>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
               <div
@@ -154,7 +154,7 @@ export function MessageAttachment({
     const playedPercent = audioDuration > 0 ? Math.min(100, audioTime / audioDuration * 100) : 0;
     const bufferedPercent = Math.max(playedPercent, audioBuffered);
     return (
-      <div className="flex w-[min(100%,280px)] min-w-0 items-center gap-2 rounded-2xl bg-primary/10 px-2 py-2 ring-1 ring-white/10 backdrop-blur-xl sm:w-[min(100%,300px)] sm:gap-2.5 sm:px-2.5 sm:py-2.5">
+      <div className="xgram-voice-player flex w-[min(100%,280px)] min-w-0 items-center gap-2 rounded-2xl bg-primary/10 px-2 py-2 ring-1 ring-white/10 backdrop-blur-xl sm:w-[min(100%,300px)] sm:gap-2.5 sm:px-2.5 sm:py-2.5">
         <audio ref={audioRef} src={url} preload="auto" className="hidden"
           onLoadedMetadata={(event) => { setAudioDuration(event.currentTarget.duration || 0); setAudioReady(true); setAudioBuffering(false); }}
           onDurationChange={(event) => setAudioDuration(event.currentTarget.duration || 0)}
@@ -163,7 +163,7 @@ export function MessageAttachment({
           onCanPlay={() => { setAudioReady(true); setAudioBuffering(false); }} onWaiting={() => setAudioBuffering(true)}
           onPlaying={() => { setAudioPlaying(true); setAudioBuffering(false); }} onPause={() => setAudioPlaying(false)}
           onEnded={() => { setAudioPlaying(false); setAudioTime(0); }} onError={() => { setAudioError(true); setAudioBuffering(false); }} />
-        <button type="button" onClick={toggleAudio} disabled={audioError} aria-label={audioPlaying ? "Pause voice message" : "Play voice message"} className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-primary shadow-lg ring-4 ring-white/20 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-50">
+        <button type="button" onClick={toggleAudio} disabled={audioError} aria-label={audioPlaying ? "Pause voice message" : "Play voice message"} className="xgram-voice-play relative flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-primary shadow-lg ring-4 ring-white/20 transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-50">
           {audioBuffering && !audioReady ? <Loader2 className="size-5 animate-spin" /> : audioPlaying ? <Pause className="size-6 fill-current" /> : <Play className="ml-1 size-6 fill-current" />}
         </button>
         <div className="min-w-0 flex-1">
