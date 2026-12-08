@@ -47,7 +47,6 @@ export function Composer({
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [pollMultiple, setPollMultiple] = useState(false);
-  const [pollAnonymous, setPollAnonymous] = useState(false);
   const [pollSending, setPollSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -104,8 +103,8 @@ export function Composer({
     if (!question || options.length < 2 || options.length > 10 || !onCreatePoll || pollSending) return;
     setPollSending(true);
     try {
-      await onCreatePoll({ question, options, multiple: pollMultiple, anonymous: pollAnonymous });
-      setPollQuestion(""); setPollOptions(["", ""]); setPollMultiple(false); setPollAnonymous(false); setPollOpen(false);
+      await onCreatePoll({ question, options, multiple: pollMultiple, anonymous: false });
+      setPollQuestion(""); setPollOptions(["", ""]); setPollMultiple(false); setPollOpen(false);
     } catch (error) {
       toast.error("Poll could not be created", { description: (error as Error).message });
     } finally { setPollSending(false); }
@@ -272,7 +271,6 @@ export function Composer({
             {pollOptions.length < 10 ? <Button type="button" size="sm" variant="outline" onClick={() => setPollOptions((current) => [...current, ""])}>Add option</Button> : null}
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollMultiple} onChange={(event) => setPollMultiple(event.target.checked)} /> Allow multiple answers</label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pollAnonymous} onChange={(event) => setPollAnonymous(event.target.checked)} /> Anonymous poll</label>
           <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setPollOpen(false)}>Cancel</Button><Button onClick={() => void submitPoll()} disabled={!pollQuestion.trim() || pollOptions.filter((option) => option.trim()).length < 2 || pollSending}>{pollSending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}Create poll</Button></div>
         </DialogContent>
       </Dialog>
