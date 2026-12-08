@@ -62,7 +62,7 @@ export function MessageBubble({
 
   return (
     <div className={cn("group flex w-full items-center gap-2 px-3", own ? "flex-row-reverse" : "flex-row", selected && "rounded-xl bg-primary/5")}>
-      <Button size="icon" variant={selected ? "secondary" : "ghost"} className="size-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" onClick={() => onSelect(message)} aria-label={selected ? "Deselect message" : "Select message"}><CheckCircle2 className={cn("size-4", selected && "text-primary")} /></Button>
+      <Button size="icon" variant={selected ? "secondary" : "ghost"} className="size-7 shrink-0 opacity-60 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100" onClick={() => onSelect(message)} aria-label={selected ? "Deselect message" : "Select message"}><CheckCircle2 className={cn("size-4", selected && "text-primary")} /></Button>
       <div className="w-8 shrink-0">
         {!own && showAvatar ? (
           <UserAvatar
