@@ -1,7 +1,7 @@
 import { freshChannel } from "@/lib/realtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, Phone, Search, Video, X, BadgeCheck, Share2 } from "lucide-react";
+import { ArrowLeft, Loader2, Phone, Search, Video, X, BadgeCheck, Share2, Images } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Composer } from "@/components/chat/Composer";
 import { MessageBubble, type MessageStatus, type ReactionSummary } from "@/components/chat/MessageBubble";
+import { MessageAttachment } from "@/components/chat/MessageAttachment";
 import { UserAvatar } from "@/components/UserAvatar";
 import { GroupProfileDialog } from "@/components/chat/GroupProfileDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -71,6 +72,7 @@ function ChatView() {
   const [search, setSearch] = useState("");
   const [reads, setReads] = useState<MessageRead[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [forwardMessages, setForwardMessages] = useState<Message[]>([]);
@@ -383,6 +385,17 @@ function ChatView() {
     return null;
   }, [activity, t]);
 
+  const mediaMessages = useMemo(
+    () => messages.filter((message) => message.attachment_url && !message.deleted_at),
+    [messages],
+  );
+  const imageGallery = useMemo(
+    () => mediaMessages
+      .filter((message) => (message.attachment_type ?? "").startsWith("image/"))
+      .map((message) => ({ path: message.attachment_url!, name: message.attachment_name })),
+    [mediaMessages],
+  );
+
   const visibleMessages = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return messages;
@@ -667,6 +680,9 @@ function ChatView() {
         <Button size="icon" variant="ghost" className="size-9" onClick={() => setSearchOpen((v) => !v)} aria-label={t("common.search")}>
           {searchOpen ? <X className="size-5" /> : <Search className="size-5" />}
         </Button>
+        <Button size="icon" variant="ghost" className="size-9" onClick={() => setMediaOpen(true)} aria-label={t("chat.sharedMedia")}>
+          <Images className="size-5" />
+        </Button>
         <Button size="icon" variant="ghost" className="size-9" onClick={() => {
             if (!peer) {
               toast.error("Calls are only available in direct chats");
@@ -716,6 +732,32 @@ function ChatView() {
               {t("chat.forward")}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={mediaOpen} onOpenChange={setMediaOpen}>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-hidden">
+          <DialogHeader>
+            <DialogTitle>{t("chat.sharedMedia")}</DialogTitle>
+            <DialogDescription>{mediaMessages.length} {t("chat.sharedItems")}</DialogDescription>
+          </DialogHeader>
+          {mediaMessages.length ? (
+            <div className="scroll-slim grid max-h-[65vh] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
+              {mediaMessages.map((message) => (
+                <div key={message.id} className="min-w-0 overflow-hidden rounded-xl border border-border p-2">
+                  <MessageAttachment
+                    path={message.attachment_url!}
+                    mime={message.attachment_type}
+                    name={message.attachment_name}
+                    gallery={imageGallery}
+                  />
+                  <p className="mt-2 truncate text-xs text-muted-foreground">{message.attachment_name ?? t("chat.attachment")}</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">{formatTime(message.created_at)}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="py-10 text-center text-sm text-muted-foreground">{t("chat.noSharedMedia")}</p>
+          )}
         </DialogContent>
       </Dialog>
       {chat.type !== "direct" ? (
@@ -792,7 +834,7 @@ function ChatView() {
                 onForward={(m) => openForward([m])}
                 selected={selectedMessageIds.includes(message.id)}
                 onSelect={toggleMessageSelection}
-                imageGallery={visibleMessages.filter((item) => item.attachment_url && (item.attachment_type ?? "").startsWith("image/")).map((item) => ({ path: item.attachment_url!, name: item.attachment_name }))}
+                imageGallery={imageGallery}
               />
             );
           })
