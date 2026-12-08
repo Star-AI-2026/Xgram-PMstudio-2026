@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 
 export type ContactSearchResult = {
   id: string;
@@ -35,32 +36,34 @@ export async function searchProfiles(
   const pattern = `%${escapeLike(term)}%`;
   const select = "id, username, display_name, avatar_url, is_verified, last_seen";
 
-  const usernameRequest = supabase
-    .from("profiles_public")
-    .select(select)
-    .neq("id", currentUserId)
-    .ilike("username", pattern)
-    .order("username", { ascending: true })
-    .limit(25);
+  const executeSearch = async (usePublicView: boolean): Promise<ContactSearchResult[]> => {
+    const usernameRequest = usePublicView
+      ? supabase.from("profiles_public").select(select).neq("id", currentUserId).ilike("username", pattern).order("username", { ascending: true }).limit(25)
+      : supabase.from("profiles").select(select).neq("id", currentUserId).ilike("username", pattern).order("username", { ascending: true }).limit(25);
 
-  const nameRequest = usernameOnly
-    ? null
-    : supabase
-        .from("profiles_public")
-        .select(select)
-        .neq("id", currentUserId)
-        .ilike("display_name", pattern)
-        .order("display_name", { ascending: true })
-        .limit(25);
+    const usernameResult = await usernameRequest;
+    if (usernameResult.error) throw usernameResult.error;
 
-  const usernameResult = await usernameRequest;
-  if (usernameResult.error) throw usernameResult.error;
+    let matchedRows: ContactSearchResult[] = (usernameResult.data ?? []) as ContactSearchResult[];
+    if (!usernameOnly) {
+      const nameRequest = usePublicView
+        ? supabase.from("profiles_public").select(select).neq("id", currentUserId).ilike("display_name", pattern).order("display_name", { ascending: true }).limit(25)
+        : supabase.from("profiles").select(select).neq("id", currentUserId).ilike("display_name", pattern).order("display_name", { ascending: true }).limit(25);
+      const nameResult = await nameRequest;
+      if (nameResult.error) throw nameResult.error;
+      matchedRows = [...matchedRows, ...((nameResult.data ?? []) as ContactSearchResult[])];
+    }
+    return matchedRows;
+  };
 
-  let matchedRows: ContactSearchResult[] = (usernameResult.data ?? []) as ContactSearchResult[];
-  if (!usernameOnly && nameRequest) {
-    const nameResult = await nameRequest;
-    if (nameResult.error) throw nameResult.error;
-    matchedRows = [...matchedRows, ...((nameResult.data ?? []) as ContactSearchResult[])];
+  let matchedRows: ContactSearchResult[];
+  try {
+    matchedRows = await executeSearch(true);
+  } catch (error) {
+    if (!isProfilesPublicViewUnavailable(error as { code?: string })) throw error;
+    // Temporary compatibility path for a staged frontend deployment. Once the
+    // privacy migration exists, profiles_public succeeds and raw reads are never used.
+    matchedRows = await executeSearch(false);
   }
 
   const unique = new Map<string, ContactSearchResult>();
