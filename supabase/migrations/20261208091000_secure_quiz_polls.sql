@@ -28,6 +28,9 @@ CREATE POLICY poll_answer_keys_insert_creator
            (substring(m.content FROM char_length('__XGRAM_POLL__:') + 1)::jsonb ->> 'quiz')::boolean,
            false
          )
+         AND correct_option < jsonb_array_length(
+           substring(m.content FROM char_length('__XGRAM_POLL__:') + 1)::jsonb -> 'options'
+         )
     )
   );
 
