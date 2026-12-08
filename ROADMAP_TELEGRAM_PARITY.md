@@ -21,7 +21,7 @@ A checkbox means the capability has been implemented and verified in the applica
 - [x] Send and receive text messages in realtime.
 - [x] Edit messages; reply; forward one or multiple messages; pin/unpin; emoji reactions.
 - [x] Copy messages; select multiple messages; bulk-delete messages sent by the current user.
-- [~] Soft-delete messages and render deleted-message state. Separate per-user “delete for me” and “delete for everyone” controls are not complete.
+- [~] Delete for everyone uses the existing soft-delete path. A separate per-user Delete for me action, history filtering and RLS migration are now in code; apply `20261208110000_message_hidden_for.sql` and verify on two accounts before marking it complete.
 - [x] Composer and renderer support bold, italic, underline, monospace and spoiler formatting.
 - [~] HTTP/HTTPS URLs are auto-linked safely in the message renderer; rich link-preview cards are not implemented.
 - [ ] Mentions with user suggestions/notifications and hashtags with searchable navigation.
