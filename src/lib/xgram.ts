@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isProfilesPublicViewUnavailable } from "@/lib/profile-privacy";
 
 export type Profile = {
   id: string;
@@ -147,9 +148,15 @@ export async function fetchChatSummaries(userId: string, signal?: AbortSignal): 
   const peerIds = Array.from(new Set(others.map((m) => m.user_id)));
   let profiles: Profile[] = [];
   if (peerIds.length) {
-    const { data, error: profilesError } = await supabase.from("profiles_public").select("*").in("id", peerIds).abortSignal(signal ?? new AbortController().signal);
-    if (profilesError) throw profilesError;
-    profiles = (data ?? []) as Profile[];
+    const publicResult = await supabase.from("profiles_public").select("*").in("id", peerIds).abortSignal(signal ?? new AbortController().signal);
+    let profileData = publicResult.data;
+    if (publicResult.error) {
+      if (!isProfilesPublicViewUnavailable(publicResult.error)) throw publicResult.error;
+      const compatibilityResult = await supabase.from("profiles").select("*").in("id", peerIds).abortSignal(signal ?? new AbortController().signal);
+      if (compatibilityResult.error) throw compatibilityResult.error;
+      profileData = compatibilityResult.data;
+    }
+    profiles = (profileData ?? []) as Profile[];
   }
   const profileById = new Map(profiles.map((p) => [p.id, p]));
 
