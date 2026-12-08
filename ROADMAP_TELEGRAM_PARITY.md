@@ -22,7 +22,7 @@ This roadmap tracks real application behavior, not placeholder buttons. Calls, b
 - [ ] Global search across users, chats, messages, channels and files (cross-chat message search is now available from the sidebar; people/files discovery remains)
 - [ ] Media/files browser with pagination and filters
 - [ ] Reliable upload progress, cancellation, retry and resumable uploads
-- [ ] Notification preferences, per-chat mute schedules and push notifications
+- [ ] Persistent notification preferences, per-chat mute schedules and service-worker push (background browser notifications are now shown for incoming messages when the app tab is hidden; muted chats are respected)
 - [ ] Privacy controls for phone, profile photo, last seen and blocked users
 - [ ] Active-session management and login history
 - [ ] Message pagination/virtualization and performance testing on large chats
