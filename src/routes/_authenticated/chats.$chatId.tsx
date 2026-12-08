@@ -51,6 +51,7 @@ type Activity = { name: string; kind: ActivityKind; expires: number };
 
 /** Live activity (typing / recording) is broadcast only — never stored in the database. */
 const ACTIVITY_TTL = 4500;
+const SILENT_MESSAGE_PREFIX = "__XGRAM_SILENT__:";
 
 function ChatView() {
   const { chatId } = useParams({ from: "/_authenticated/chats/$chatId" });
@@ -246,13 +247,14 @@ function ChatView() {
             payload.eventType === "INSERT" &&
             incoming?.sender_id &&
             incoming.sender_id !== user?.id &&
+            !incoming.content?.startsWith(SILENT_MESSAGE_PREFIX) &&
             document.hidden &&
             typeof Notification !== "undefined" &&
             Notification.permission === "granted" &&
             !myMembershipRef.current?.is_muted
           ) {
             const notification = new Notification("Xgram", {
-              body: incoming.content ?? (incoming.attachment_name ? `Attachment: ${incoming.attachment_name}` : "New attachment"),
+              body: incoming.content?.replace(SILENT_MESSAGE_PREFIX, "") || (incoming.attachment_name ? `Attachment: ${incoming.attachment_name}` : "New attachment"),
               tag: `xgram-message-${incoming.id}`,
             });
             notification.onclick = () => window.focus();
@@ -437,7 +439,7 @@ function ChatView() {
     [],
   );
 
-  const send = async ({ content, file }: { content: string; file?: File | undefined }) => {
+  const send = async ({ content, file, silent = false }: { content: string; file?: File | undefined; silent?: boolean }) => {
     if (!user) return;
 
     if (typingStopTimer.current) clearTimeout(typingStopTimer.current);
@@ -460,7 +462,7 @@ function ChatView() {
     const { error } = await supabase.from("messages").insert({
       chat_id: chatId,
       sender_id: user.id,
-      content: content || null,
+      content: silent ? `${SILENT_MESSAGE_PREFIX}${content}` : (content || null),
       reply_to: replyTo?.id ?? null,
       attachment_url: attachment?.path ?? null,
       attachment_type: attachment?.type ?? null,
