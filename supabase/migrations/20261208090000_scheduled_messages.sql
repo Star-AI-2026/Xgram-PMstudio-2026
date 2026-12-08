@@ -65,8 +65,12 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   queued public.scheduled_messages%ROWTYPE;
+  chat_settings public.chats%ROWTYPE;
   inserted_message_id uuid;
   delivered_count integer := 0;
+  sender_is_admin boolean;
+  can_deliver boolean;
+  delivery_error text;
 BEGIN
   FOR queued IN
     SELECT *
@@ -78,16 +82,72 @@ BEGIN
      LIMIT 50
   LOOP
     BEGIN
-      IF NOT public.can_post_in_chat(
-        queued.chat_id,
-        queued.sender_id,
-        queued.attachment_url IS NOT NULL,
-        queued.attachment_type,
-        queued.content
+      can_deliver := true;
+      delivery_error := NULL;
+
+      SELECT *
+        INTO chat_settings
+        FROM public.chats
+       WHERE id = queued.chat_id;
+
+      IF NOT FOUND THEN
+        can_deliver := false;
+        delivery_error := 'The chat no longer exists.';
+      ELSIF public.is_account_banned(queued.sender_id) THEN
+        can_deliver := false;
+        delivery_error := 'The sender account is restricted.';
+      ELSIF NOT EXISTS (
+        SELECT 1 FROM public.chat_members
+         WHERE chat_id = queued.chat_id
+           AND user_id = queued.sender_id
       ) THEN
+        can_deliver := false;
+        delivery_error := 'The sender is no longer a member of this chat.';
+      ELSIF chat_settings.type = 'direct' AND EXISTS (
+        SELECT 1
+          FROM public.chat_members cm
+          JOIN public.user_blocks b
+            ON (b.blocker_id = queued.sender_id AND b.blocked_id = cm.user_id)
+            OR (b.blocker_id = cm.user_id AND b.blocked_id = queued.sender_id)
+         WHERE cm.chat_id = queued.chat_id
+           AND cm.user_id <> queued.sender_id
+      ) THEN
+        can_deliver := false;
+        delivery_error := 'This private conversation is unavailable.';
+      ELSE
+        SELECT EXISTS (
+          SELECT 1 FROM public.chat_members
+           WHERE chat_id = queued.chat_id
+             AND user_id = queued.sender_id
+             AND role IN ('owner', 'admin')
+        ) INTO sender_is_admin;
+
+        IF NOT sender_is_admin THEN
+          IF chat_settings.send_messages_policy = 'admins' THEN
+            can_deliver := false;
+            delivery_error := 'Only administrators can post in this chat.';
+          ELSIF queued.attachment_url IS NOT NULL
+            AND COALESCE(queued.attachment_type, '') ~ '^(image/|video/|audio/)' 
+            AND chat_settings.send_media_policy = 'admins' THEN
+            can_deliver := false;
+            delivery_error := 'Only administrators can send media in this chat.';
+          ELSIF queued.attachment_url IS NOT NULL
+            AND COALESCE(queued.attachment_type, '') !~ '^(image/|video/|audio/)'
+            AND chat_settings.send_files_policy = 'admins' THEN
+            can_deliver := false;
+            delivery_error := 'Only administrators can send files in this chat.';
+          ELSIF chat_settings.send_links_policy = 'admins'
+            AND COALESCE(queued.content, '') ~* '(https?://|www\\.)' THEN
+            can_deliver := false;
+            delivery_error := 'Only administrators can send links in this chat.';
+          END IF;
+        END IF;
+      END IF;
+
+      IF NOT can_deliver THEN
         UPDATE public.scheduled_messages
            SET status = 'failed',
-               last_error = 'The sender no longer has permission to post in this chat.'
+               last_error = delivery_error
          WHERE id = queued.id;
       ELSE
         INSERT INTO public.messages (
