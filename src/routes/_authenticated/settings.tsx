@@ -86,13 +86,22 @@ function SettingsPage() {
         if (active) setBlockedUsers([]);
         return;
       }
-      const { data, error } = await supabase
+      const publicResult = await supabase
         .from("profiles_public")
         .select("id,display_name,username,avatar_url")
         .in("id", ids);
-      if (error) throw error;
+      let profileData = publicResult.data;
+      if (publicResult.error) {
+        if (!isSupabaseRelationUnavailable(publicResult.error)) throw publicResult.error;
+        const compatibilityResult = await supabase
+          .from("profiles")
+          .select("id,display_name,username,avatar_url")
+          .in("id", ids);
+        if (compatibilityResult.error) throw compatibilityResult.error;
+        profileData = compatibilityResult.data;
+      }
       if (active) {
-        const profileMap = new Map((data ?? []).map((profile) => [profile.id, profile]));
+        const profileMap = new Map((profileData ?? []).map((profile) => [profile.id, profile]));
         setBlockedUsers(ids.flatMap((id) => {
           const profile = profileMap.get(id);
           return profile ? [{ id, display_name: profile.display_name, username: profile.username, avatar_url: profile.avatar_url }] : [];
