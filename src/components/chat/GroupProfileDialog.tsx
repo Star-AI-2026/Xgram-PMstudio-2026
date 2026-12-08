@@ -143,8 +143,8 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="z-[101] max-h-[85vh] overflow-y-auto border-border bg-card text-card-foreground shadow-2xl sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent className="z-[101] flex w-[calc(100vw-1rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden border-border bg-card text-card-foreground shadow-2xl sm:w-full sm:max-w-lg">
+        <DialogHeader className="shrink-0 pe-8">
           <DialogTitle>{chat.type === "channel" ? t("group.channelInfo") : t("group.info")}</DialogTitle>
           <DialogDescription>{chat.title ?? ""}</DialogDescription>
         </DialogHeader>
@@ -165,13 +165,13 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
           </div>
         </div>
 
-        <Tabs defaultValue="members" className="mt-2">
+        <Tabs defaultValue="members" className="mt-2 flex min-h-0 flex-1 flex-col">
           <TabsList className={canManage ? "grid w-full grid-cols-2" : "grid w-full grid-cols-1"}>
             <TabsTrigger value="members">{t("group.members")}</TabsTrigger>
             {canManage ? <TabsTrigger value="add">{t("group.addMembers")}</TabsTrigger> : null}
           </TabsList>
 
-          <TabsContent value="members" className="max-h-[45vh] space-y-1 overflow-y-auto">
+          <TabsContent value="members" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
             {sortedMembers.map((member) => {
               const profile = live(profiles[member.user_id]);
               const name = profile?.display_name ?? "Member";
@@ -231,7 +231,7 @@ export function GroupProfileDialog({ open, onOpenChange, chat, members, profiles
           </TabsContent>
 
           {canManage ? (
-            <TabsContent value="add" className="space-y-3">
+            <TabsContent value="add" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain">
               <div className="relative">
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
