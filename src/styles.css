@@ -1267,3 +1267,29 @@ html[data-visual-style="liquid-glass"] .xgram-messenger-shell::after {
 @media (prefers-reduced-motion: reduce) {
   .xgram-attachment-panel { animation: none !important; }
 }
+
+
+/* Dialog viewport fix: Liquid Glass must never replace Radix's fixed positioning. */
+html[data-visual-style] body [data-radix-dialog-overlay] {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  z-index: 2147483000 !important;
+}
+html[data-visual-style] body [data-radix-dialog-content],
+html[data-visual-style] body [role="dialog"] {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 2147483001 !important;
+  max-height: calc(100dvh - 32px) !important;
+  max-width: min(calc(100vw - 32px), var(--radix-dialog-content-available-width, 100vw)) !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
