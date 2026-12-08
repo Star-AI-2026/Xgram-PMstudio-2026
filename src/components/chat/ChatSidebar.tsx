@@ -312,7 +312,7 @@ export function ChatSidebar({
                 <UserAvatar
                   name={item.title}
                   src={item.avatarUrl}
-                  online={isUserOnline(item.peer?.id)}
+                  online={isUserOnline(item.peer?.id, item.peer?.last_seen)}
                   showPresence={item.chat.type === "direct"}
                 />
                 <span className="min-w-0 flex-1">
