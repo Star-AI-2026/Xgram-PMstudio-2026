@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck, BookmarkPlus } from "lucide-react";
+import { Check, CheckCheck, Pencil, Pin, Reply, SmilePlus, Trash2, Copy, MoreVertical, BadgeCheck, BookmarkPlus, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -35,6 +35,8 @@ export function MessageBubble({
   onPin,
   onReact,
   onSave,
+  selected,
+  onSelect,
   imageGallery,
 }: {
   message: Message;
@@ -50,6 +52,8 @@ export function MessageBubble({
   onPin: (message: Message) => void;
   onReact: (message: Message, emoji: string) => void;
   onSave: (message: Message) => void;
+  selected: boolean;
+  onSelect: (message: Message) => void;
   imageGallery: { path: string; name: string | null }[];
 }) {
   const deleted = Boolean(message.deleted_at);
@@ -57,7 +61,8 @@ export function MessageBubble({
   const freshSender = live(sender);
 
   return (
-    <div className={cn("group flex w-full gap-2 px-3", own ? "flex-row-reverse" : "flex-row")}>
+    <div className={cn("group flex w-full items-center gap-2 px-3", own ? "flex-row-reverse" : "flex-row", selected && "rounded-xl bg-primary/5")}>
+      <Button size="icon" variant={selected ? "secondary" : "ghost"} className="size-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" onClick={() => onSelect(message)} aria-label={selected ? "Deselect message" : "Select message"}><CheckCircle2 className={cn("size-4", selected && "text-primary")} /></Button>
       <div className="w-8 shrink-0">
         {!own && showAvatar ? (
           <UserAvatar
@@ -79,6 +84,7 @@ export function MessageBubble({
         <div
           className={cn(
             "xgram-message-bubble animate-bubble-in relative rounded-2xl px-3 py-2 shadow-soft",
+            selected && "ring-2 ring-primary ring-offset-2 ring-offset-chat-canvas",
             own
               ? "xgram-message-own rounded-br-md bg-bubble-out text-bubble-out-foreground"
               : "xgram-message-incoming rounded-bl-md bg-bubble-in text-bubble-in-foreground",
