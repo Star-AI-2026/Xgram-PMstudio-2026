@@ -437,7 +437,12 @@ function ChatView() {
       previousScrollHeightRef.current = null;
       return;
     }
-    if (shouldAutoScrollRef.current) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll only the message viewport. scrollIntoView() also scrolls ancestor
+    // containers (including the page/router shell), which shifts the whole chat
+    // upward when switching conversations.
+    if (shouldAutoScrollRef.current && canvas) {
+      canvas.scrollTo({ top: canvas.scrollHeight, behavior: "auto" });
+    }
   }, [messages.length]);
 
   const otherMemberCount = useMemo(
