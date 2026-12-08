@@ -915,8 +915,8 @@ function ChatView() {
   }
 
   return (
-    <div className="xgram-chat-view xgram-chat-layout flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-chat-canvas">
-      <header className="xgram-glass-header flex items-center gap-2 border-b border-border bg-card/80 px-3 py-2.5 backdrop-blur-sm">
+    <div className="xgram-chat-view flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-chat-canvas">
+      <header className="xgram-glass-header flex shrink-0 items-center gap-2 border-b border-border bg-card/80 px-3 py-2.5 backdrop-blur-sm">
         <Button asChild size="icon" variant="ghost" className="size-9 md:hidden" aria-label={t("common.back")}>
           <Link to="/chats">
             <ArrowLeft className="size-5 rtl:rotate-180" />
@@ -1071,7 +1071,7 @@ function ChatView() {
         />
       ) : null}
 
-      <div className="xgram-chat-content">
+      <div className="xgram-chat-content flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       {searchOpen ? (
         <div className="xgram-glass-subbar border-b border-border bg-card/60 px-3 py-2">
           <Input
