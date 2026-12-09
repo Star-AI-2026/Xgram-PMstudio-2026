@@ -42,6 +42,19 @@ LEFT JOIN public.profile_privacy_settings s ON s.user_id = p.id;
 
 GRANT SELECT ON public.profiles_public TO authenticated;
 
+-- Keep the raw profiles table restricted. The client needs to filter its own
+-- profile row for UPDATE, but does not need read access to anyone else's data.
+REVOKE SELECT ON TABLE public.profiles FROM authenticated;
+GRANT SELECT (id) ON TABLE public.profiles TO authenticated;
+
+DROP POLICY IF EXISTS profiles_select_authenticated ON public.profiles;
+DROP POLICY IF EXISTS profiles_select_own_id ON public.profiles;
+CREATE POLICY profiles_select_own_id
+  ON public.profiles
+  FOR SELECT
+  TO authenticated
+  USING ((select auth.uid()) = id);
+
 -- New account creation is rejected unless a valid E.164 phone and ISO-3166-1
 -- alpha-2 country code are included in Supabase Auth user metadata.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
