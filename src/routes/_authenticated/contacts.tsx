@@ -32,13 +32,8 @@ export const Route = createFileRoute("/_authenticated/contacts")({
   component: ContactsPage,
 });
 
-type NativePhoneContact = {
-  displayName?: string;
-  phoneNumbers?: Array<{ value?: string }>;
-};
-
 type XgramContactsBridge = {
-  getPhoneContacts: () => Promise<{ contacts: NativePhoneContact[] }>;
+  getPhoneContacts: () => Promise<{ phoneNumbers: string[] }>;
 };
 
 const XgramContacts = registerPlugin<XgramContactsBridge>("XgramContacts");
@@ -110,10 +105,8 @@ function ContactsPage() {
       const result = await XgramContacts.getPhoneContacts();
       const country = profile.phone_country || "IR";
       const phoneNumbers = Array.from(new Set(
-        result.contacts
-          .flatMap((contact) => (contact.phoneNumbers ?? []).map((field) =>
-            normalizePhoneToE164(field.value ?? "", country),
-          ))
+        result.phoneNumbers
+          .map((rawNumber) => normalizePhoneToE164(rawNumber, country))
           .filter((phone): phone is string => Boolean(phone)),
       )).slice(0, 10000);
 
