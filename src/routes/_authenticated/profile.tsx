@@ -24,7 +24,7 @@ const schema = z.object({
     .max(24)
     .regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers and underscore only"),
   bio: z.string().trim().max(200, "Bio must be under 200 characters"),
-  phone: z.string().regex(/^\\+[1-9]\\d{6,14}$/, "Enter a valid phone number with its country code"),
+  phone: z.string().regex(/^\+[1-9][0-9]{6,14}$/, "Enter a valid phone number with its country code"),
   phoneCountry: z.string().regex(/^[A-Z]{2}$/, "Choose your country"),
 });
 
