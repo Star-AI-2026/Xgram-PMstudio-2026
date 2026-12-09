@@ -36,7 +36,7 @@ SELECT
   p.created_at,
   p.updated_at,
   p.language,
-  p.phone_country
+  CASE WHEN p.id = auth.uid() OR COALESCE(s.show_phone, false) THEN p.phone_country ELSE NULL END AS phone_country
 FROM public.profiles p
 LEFT JOIN public.profile_privacy_settings s ON s.user_id = p.id;
 
