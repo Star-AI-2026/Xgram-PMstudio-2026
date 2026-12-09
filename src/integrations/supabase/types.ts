@@ -564,6 +564,7 @@ export type Database = {
           language: string
           last_seen: string
           phone: string | null
+          phone_country: string | null
           updated_at: string
           username: string
         }
@@ -577,6 +578,7 @@ export type Database = {
           language?: string
           last_seen?: string
           phone?: string | null
+          phone_country?: string | null
           updated_at?: string
           username: string
         }
@@ -590,6 +592,7 @@ export type Database = {
           language?: string
           last_seen?: string
           phone?: string | null
+          phone_country?: string | null
           updated_at?: string
           username?: string
         }
@@ -680,6 +683,7 @@ export type Database = {
           language: string
           last_seen: string | null
           phone: string | null
+          phone_country: string | null
           updated_at: string
           username: string
         }
@@ -687,6 +691,21 @@ export type Database = {
       }
     }
     Functions: {
+      get_mutual_contacts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string | null
+          display_name: string
+          id: string
+          is_verified: boolean
+          last_seen: string | null
+          username: string
+        }[]
+      }
+      sync_device_contacts: {
+        Args: { _phone_numbers: string[] }
+        Returns: number
+      }
       add_chat_members: {
         Args: { _chat_id: string; _member_ids: string[] }
         Returns: number
