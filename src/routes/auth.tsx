@@ -31,7 +31,7 @@ const signupSchema = credentials.extend({
     .min(3, "Username must be at least 3 characters")
     .max(24)
     .regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers and underscore only"),
-  phone: z.string().regex(/^\\+[1-9]\\d{6,14}$/, "Enter a valid phone number with its country code"),
+  phone: z.string().regex(/^\+[1-9][0-9]{6,14}$/, "Enter a valid phone number with its country code"),
   phoneCountry: z.string().regex(/^[A-Z]{2}$/, "Choose your country"),
 });
 
