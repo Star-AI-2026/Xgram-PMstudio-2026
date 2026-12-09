@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { removeMedia, uploadMedia } from "@/lib/media";
+import { DEFAULT_PHONE_COUNTRY, formatNationalPhoneInput, normalizePhoneToE164, PHONE_COUNTRIES } from "@/lib/countries";
 
 const schema = z.object({
   display_name: z.string().trim().min(2, "Name is too short").max(50),
@@ -23,7 +24,8 @@ const schema = z.object({
     .max(24)
     .regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers and underscore only"),
   bio: z.string().trim().max(200, "Bio must be under 200 characters"),
-  phone: z.string().trim().max(20),
+  phone: z.string().regex(/^\\+[1-9]\\d{6,14}$/, "Enter a valid phone number with its country code"),
+  phoneCountry: z.string().regex(/^[A-Z]{2}$/, "Choose your country"),
 });
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -54,7 +56,8 @@ function ProfilePage() {
       display_name: form.get("display_name"),
       username: String(form.get("username") ?? "").toLowerCase(),
       bio: form.get("bio") ?? "",
-      phone: form.get("phone") ?? "",
+      phone: normalizePhoneToE164(String(form.get("phone") ?? ""), String(form.get("phoneCountry") ?? profile?.phone_country ?? DEFAULT_PHONE_COUNTRY)) ?? "",
+      phoneCountry: String(form.get("phoneCountry") ?? profile?.phone_country ?? DEFAULT_PHONE_COUNTRY),
     });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Check your details");
@@ -67,7 +70,8 @@ function ProfilePage() {
         display_name: parsed.data.display_name,
         username: parsed.data.username,
         bio: parsed.data.bio || null,
-        phone: parsed.data.phone || null,
+        phone: parsed.data.phone,
+        phone_country: parsed.data.phoneCountry,
         updated_at: new Date().toISOString(),
       })
       .eq("id", user.id);
@@ -155,8 +159,34 @@ function ProfilePage() {
             <Textarea id="bio" name="bio" defaultValue={profile?.bio ?? ""} maxLength={200} rows={3} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="phone">{t("profile.phone")}</Label>
-            <Input id="phone" name="phone" defaultValue={profile?.phone ?? ""} maxLength={20} />
+            <Label htmlFor="phone">Phone number <span className="text-destructive">*</span></Label>
+            <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2">
+              <select
+                id="phone-country"
+                name="phoneCountry"
+                defaultValue={profile?.phone_country ?? DEFAULT_PHONE_COUNTRY}
+                required
+                aria-label="Country calling code"
+                className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                {PHONE_COUNTRIES.map((country) => (
+                  <option key={country.iso2} value={country.iso2}>
+                    {country.flag} {country.name} ({country.dialCode})
+                  </option>
+                ))}
+              </select>
+              <Input
+                id="phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                defaultValue={formatNationalPhoneInput(profile?.phone, profile?.phone_country ?? DEFAULT_PHONE_COUNTRY)}
+                maxLength={24}
+                placeholder="912 345 6789"
+                required
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">Your phone number is required and stored in international format.</p>
           </div>
           <Button type="submit" className="w-full" disabled={saving}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : null} {t("common.save")}
