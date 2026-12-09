@@ -16,7 +16,7 @@ import { searchProfiles, type ContactSearchResult } from "@/lib/contact-search";
 import { useI18n } from "@/lib/i18n";
 import { usePresence } from "@/lib/presence";
 import { isSupabaseRelationUnavailable } from "@/lib/profile-privacy";
-import { getPhoneCountry, normalizePhoneToE164 } from "@/lib/countries";
+import { normalizePhoneToE164 } from "@/lib/countries";
 
 export const Route = createFileRoute("/_authenticated/contacts")({
   head: () => ({
@@ -118,7 +118,8 @@ function ContactsPage() {
       )).slice(0, 10000);
 
       if (!phoneNumbers.length) {
-        await supabase.rpc("sync_device_contacts", { _phone_numbers: [] });
+        const { error: clearError } = await supabase.rpc("sync_device_contacts", { _phone_numbers: [] });
+        if (clearError) throw clearError;
         setMutualContacts([]);
         toast.info("No phone numbers were found in your device contacts.");
         return;
