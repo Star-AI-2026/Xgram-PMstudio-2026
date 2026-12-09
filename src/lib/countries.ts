@@ -57,8 +57,7 @@ export function normalizePhoneToE164(raw: string, countryIso2: string): string |
     internationalDigits = digits.slice(2);
   } else {
     const callingCode = getPhoneCountry(countryIso2).dialCode.slice(1);
-    const alreadyHasCallingCode = digits.startsWith(callingCode) && digits.length > callingCode.length + 5;
-    internationalDigits = alreadyHasCallingCode ? digits : callingCode + digits.replace(/^0+/, "");
+    internationalDigits = callingCode + digits.replace(/^0+/, "");
   }
 
   if (!/^[1-9]\d{6,14}$/.test(internationalDigits)) return null;
