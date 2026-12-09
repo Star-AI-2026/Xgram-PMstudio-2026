@@ -12,6 +12,7 @@ import { XgramLogo } from "@/components/XgramLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { DEFAULT_PHONE_COUNTRY, normalizePhoneToE164, PHONE_COUNTRIES } from "@/lib/countries";
 
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup"]).optional(),
@@ -30,6 +31,8 @@ const signupSchema = credentials.extend({
     .min(3, "Username must be at least 3 characters")
     .max(24)
     .regex(/^[a-z0-9_]+$/, "Use lowercase letters, numbers and underscore only"),
+  phone: z.string().regex(/^\\+[1-9]\\d{6,14}$/, "Enter a valid phone number with its country code"),
+  phoneCountry: z.string().regex(/^[A-Z]{2}$/, "Choose your country"),
 });
 
 export const Route = createFileRoute("/auth")({
@@ -106,6 +109,8 @@ function AuthPage() {
       password: form.get("password"),
       displayName: form.get("displayName"),
       username: String(form.get("username") ?? "").toLowerCase(),
+      phone: normalizePhoneToE164(String(form.get("phone") ?? ""), String(form.get("phoneCountry") ?? DEFAULT_PHONE_COUNTRY)) ?? "",
+      phoneCountry: String(form.get("phoneCountry") ?? DEFAULT_PHONE_COUNTRY),
     });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Check your details");
@@ -117,7 +122,12 @@ function AuthPage() {
       password: parsed.data.password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { username: parsed.data.username, display_name: parsed.data.displayName },
+        data: {
+          username: parsed.data.username,
+          display_name: parsed.data.displayName,
+          phone: parsed.data.phone,
+          phone_country: parsed.data.phoneCountry,
+        },
       },
     });
     setBusy(false);
@@ -239,6 +249,36 @@ function AuthPage() {
                     <Label htmlFor="signup-username">Username</Label>
                     <Input id="signup-username" name="username" maxLength={24} placeholder="jane_doe" required />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-phone">Phone number <span className="text-destructive">*</span></Label>
+                  <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2">
+                    <select
+                      id="signup-phone-country"
+                      name="phoneCountry"
+                      defaultValue={DEFAULT_PHONE_COUNTRY}
+                      required
+                      aria-label="Country calling code"
+                      className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
+                    >
+                      {PHONE_COUNTRIES.map((country) => (
+                        <option key={country.iso2} value={country.iso2}>
+                          {country.flag} {country.name} ({country.dialCode})
+                        </option>
+                      ))}
+                    </select>
+                    <Input
+                      id="signup-phone"
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      maxLength={24}
+                      placeholder="912 345 6789"
+                      required
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">Select your country first. Your number is saved in international format.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-email">Email</Label>
