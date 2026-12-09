@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, Flag, Loader2, MessageSquarePlus, Search, ShieldBan, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ContactRound, Flag, Loader2, MessageSquarePlus, RefreshCw, Search, ShieldBan, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { searchProfiles, type ContactSearchResult } from "@/lib/contact-search";
 import { useI18n } from "@/lib/i18n";
 import { usePresence } from "@/lib/presence";
 import { isSupabaseRelationUnavailable } from "@/lib/profile-privacy";
+import { getPhoneCountry, normalizePhoneToE164 } from "@/lib/countries";
 
 export const Route = createFileRoute("/_authenticated/contacts")({
   head: () => ({
@@ -30,8 +32,19 @@ export const Route = createFileRoute("/_authenticated/contacts")({
   component: ContactsPage,
 });
 
+type NativePhoneContact = {
+  displayName?: string;
+  phoneNumbers?: Array<{ value?: string }>;
+};
+
+type XgramContactsBridge = {
+  getPhoneContacts: () => Promise<{ contacts: NativePhoneContact[] }>;
+};
+
+const XgramContacts = registerPlugin<XgramContactsBridge>("XgramContacts");
+
 function ContactsPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const { t } = useI18n();
   const { isUserOnline } = usePresence();
@@ -47,8 +60,87 @@ function ContactsPage() {
   const [reportReason, setReportReason] = useState<"spam" | "harassment" | "impersonation" | "inappropriate" | "other">("spam");
   const [reportDetails, setReportDetails] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
+  const [mutualContacts, setMutualContacts] = useState<ContactResult[]>([]);
+  const [mutualLoading, setMutualLoading] = useState(true);
+  const [mutualError, setMutualError] = useState("");
+  const [syncingPhonebook, setSyncingPhonebook] = useState(false);
   const requestId = useRef(0);
   const searchedQuery = useRef("");
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setMutualContacts([]);
+      setMutualLoading(false);
+      return;
+    }
+    setMutualLoading(true);
+    setMutualError("");
+    void supabase.rpc("get_mutual_contacts").then(({ data, error: resultError }) => {
+      if (!active) return;
+      if (resultError) {
+        setMutualError("Contact matching is not set up yet. Apply the Xgram phone/contact database migration.");
+        setMutualContacts([]);
+      } else {
+        setMutualContacts((data ?? []) as ContactResult[]);
+      }
+    }).finally(() => {
+      if (active) setMutualLoading(false);
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const syncPhonebook = async () => {
+    if (!user || syncingPhonebook) return;
+    if (Capacitor.getPlatform() !== "android") {
+      toast.info("Phone contact sync is available in the Xgram Android app.");
+      return;
+    }
+    if (!profile?.phone) {
+      toast.error("Add your phone number to your Xgram profile before syncing contacts.");
+      void navigate({ to: "/profile" });
+      return;
+    }
+
+    setSyncingPhonebook(true);
+    setMutualError("");
+    try {
+      // The Android bridge requests READ_CONTACTS at runtime. Only normalized
+      // phone numbers are sent for matching; names and raw contact records stay local.
+      const result = await XgramContacts.getPhoneContacts();
+      const country = profile.phone_country || "IR";
+      const phoneNumbers = Array.from(new Set(
+        result.contacts
+          .flatMap((contact) => (contact.phoneNumbers ?? []).map((field) =>
+            normalizePhoneToE164(field.value ?? "", country),
+          ))
+          .filter((phone): phone is string => Boolean(phone)),
+      )).slice(0, 10000);
+
+      if (!phoneNumbers.length) {
+        await supabase.rpc("sync_device_contacts", { _phone_numbers: [] });
+        setMutualContacts([]);
+        toast.info("No phone numbers were found in your device contacts.");
+        return;
+      }
+
+      const { error: syncError } = await supabase.rpc("sync_device_contacts", {
+        _phone_numbers: phoneNumbers,
+      });
+      if (syncError) throw syncError;
+
+      const { data, error: matchError } = await supabase.rpc("get_mutual_contacts");
+      if (matchError) throw matchError;
+      const matched = (data ?? []) as ContactResult[];
+      setMutualContacts(matched);
+      toast.success(`Checked ${phoneNumbers.length} saved numbers. ${matched.length} mutual Xgram contacts found.`);
+    } catch (syncFailure) {
+      const message = syncFailure instanceof Error ? syncFailure.message : "Could not read or sync device contacts.";
+      toast.error("Phone contacts could not be synchronized", { description: message });
+    } finally {
+      setSyncingPhonebook(false);
+    }
+  };
 
   const search = async () => {
     const term = query.trim();
@@ -199,62 +291,119 @@ function ContactsPage() {
       {error && <p role="alert" className="px-4 pb-2 text-sm text-destructive">{error}</p>}
 
       <div className="scroll-slim min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-        {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
-          </div>
-        ) : searched && people.length === 0 && !error ? (
-          <p className="py-16 text-center text-sm text-muted-foreground">{t("contacts.empty")}</p>
-        ) : (
-          people.map((person) => {
-            return (
-            <div key={person.id} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-accent/60">
-              <UserAvatar
-                name={person.display_name}
-                src={person.avatar_url}
-                online={isUserOnline(person.id, person.last_seen)}
-                showPresence
-              />
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1 truncate text-sm font-semibold">
-                  {person.display_name}
-                  {person.is_verified ? <BadgeCheck className="size-4 text-primary" /> : null}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  @{person.username} · {isUserOnline(person.id, person.last_seen) ? t("chat.online") : t("chat.offline")}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <Button size="sm" variant="secondary" onClick={() => void openChat(person)} disabled={busyId === person.id || blockedIds.has(person.id)}>
-                  {busyId === person.id ? <Loader2 className="size-4 animate-spin" /> : <MessageSquarePlus className="size-4" />}
-                  {t("contacts.message")}
-                </Button>
-                <Button
-                  size="icon"
-                  variant={blockedIds.has(person.id) ? "secondary" : "ghost"}
-                  className="size-9"
-                  onClick={() => void toggleBlock(person)}
-                  disabled={busyId === person.id}
-                  aria-label={blockedIds.has(person.id) ? "Unblock user" : "Block user"}
-                  title={blockedIds.has(person.id) ? "Unblock user" : "Block user"}
-                >
-                  {blockedIds.has(person.id) ? <ShieldCheck className="size-4" /> : <ShieldBan className="size-4" />}
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-9"
-                  onClick={() => setReportTarget(person)}
-                  aria-label="Report user"
-                  title="Report user"
-                >
-                  <Flag className="size-4" />
-                </Button>
+        <section className="rounded-2xl border border-border bg-card/60 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <ContactRound className="size-5 text-primary" />
+              <div>
+                <h2 className="text-sm font-semibold">Mutual phone contacts ({mutualContacts.length})</h2>
+                <p className="text-xs text-muted-foreground">Both of you must have each other saved and sync contacts in Xgram.</p>
               </div>
             </div>
-            );
-          })
-        )}
+            <Button type="button" size="sm" variant="secondary" onClick={() => void syncPhonebook()} disabled={syncingPhonebook}>
+              {syncingPhonebook ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+              {syncingPhonebook ? "Syncing…" : "Sync phone contacts"}
+            </Button>
+          </div>
+          {mutualError ? (
+            <p role="status" className="mt-3 text-xs text-destructive">{mutualError}</p>
+          ) : mutualLoading ? (
+            <div className="flex justify-center py-5"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>
+          ) : mutualContacts.length ? (
+            <div className="mt-3 divide-y divide-border">
+              {mutualContacts.map((person) => (
+                <div key={person.id} className="flex items-center gap-3 py-2.5">
+                  <UserAvatar
+                    name={person.display_name}
+                    src={person.avatar_url}
+                    online={isUserOnline(person.id, person.last_seen)}
+                    showPresence
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1 truncate text-sm font-semibold">
+                      {person.display_name}
+                      {person.is_verified ? <BadgeCheck className="size-4 text-primary" /> : null}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">@{person.username} · Mutual contact</p>
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => void openChat(person)} disabled={busyId === person.id}>
+                    {busyId === person.id ? <Loader2 className="size-4 animate-spin" /> : <MessageSquarePlus className="size-4" />}
+                    {t("contacts.message")}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 rounded-xl bg-muted/40 p-3 text-center text-xs text-muted-foreground">
+              No mutual contacts yet. Sync your phonebook; people appear here only after both accounts have synced each other’s saved numbers.
+            </p>
+          )}
+          {!profile?.phone ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Add your phone number first in <Link to="/profile" className="font-medium text-primary underline">Profile</Link>.
+            </p>
+          ) : null}
+          {Capacitor.getPlatform() !== "android" ? (
+            <p className="mt-2 text-xs text-muted-foreground">Device phonebook access is available in the Android app.</p>
+          ) : null}
+        </section>
+
+        <div className="mt-4">
+          {loading ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : searched && people.length === 0 && !error ? (
+            <p className="py-16 text-center text-sm text-muted-foreground">{t("contacts.empty")}</p>
+          ) : (
+            people.map((person) => (
+              <div key={person.id} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-accent/60">
+                <UserAvatar
+                  name={person.display_name}
+                  src={person.avatar_url}
+                  online={isUserOnline(person.id, person.last_seen)}
+                  showPresence
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1 truncate text-sm font-semibold">
+                    {person.display_name}
+                    {person.is_verified ? <BadgeCheck className="size-4 text-primary" /> : null}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    @{person.username} · {isUserOnline(person.id, person.last_seen) ? t("chat.online") : t("chat.offline")}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button size="sm" variant="secondary" onClick={() => void openChat(person)} disabled={busyId === person.id || blockedIds.has(person.id)}>
+                    {busyId === person.id ? <Loader2 className="size-4 animate-spin" /> : <MessageSquarePlus className="size-4" />}
+                    {t("contacts.message")}
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant={blockedIds.has(person.id) ? "secondary" : "ghost"}
+                    className="size-9"
+                    onClick={() => void toggleBlock(person)}
+                    disabled={busyId === person.id}
+                    aria-label={blockedIds.has(person.id) ? "Unblock user" : "Block user"}
+                    title={blockedIds.has(person.id) ? "Unblock user" : "Block user"}
+                  >
+                    {blockedIds.has(person.id) ? <ShieldCheck className="size-4" /> : <ShieldBan className="size-4" />}
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-9"
+                    onClick={() => setReportTarget(person)}
+                    aria-label="Report user"
+                    title="Report user"
+                  >
+                    <Flag className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
       <Dialog open={Boolean(reportTarget)} onOpenChange={(open) => { if (!open) setReportTarget(null); }}>
