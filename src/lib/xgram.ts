@@ -8,6 +8,7 @@ export type Profile = {
   avatar_url: string | null;
   bio: string | null;
   phone: string | null;
+  phone_country: string | null;
   is_verified: boolean;
   language?: string;
   last_seen: string | null;
