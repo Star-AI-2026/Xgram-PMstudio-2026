@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "appId": "com.pmstudio.xgram",
+  "generatedAt": null,
+  "channels": {
+    "stable": null,
+    "beta": null
+  }
+}
