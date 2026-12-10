@@ -3,7 +3,29 @@
   "appId": "com.pmstudio.xgram",
   "generatedAt": null,
   "channels": {
-    "stable": null,
-    "beta": null
+    "stable": {
+      "enabled": false,
+      "version": null,
+      "versionCode": null,
+      "updateMode": "optional",
+      "showUpdate": false,
+      "releaseNotes": [],
+      "apkUrl": null,
+      "sizeBytes": null,
+      "sha256": null,
+      "publishedAt": null
+    },
+    "beta": {
+      "enabled": false,
+      "version": null,
+      "versionCode": null,
+      "updateMode": "optional",
+      "showUpdate": false,
+      "releaseNotes": [],
+      "apkUrl": null,
+      "sizeBytes": null,
+      "sha256": null,
+      "publishedAt": null
+    }
   }
 }
