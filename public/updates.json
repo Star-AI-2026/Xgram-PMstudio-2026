@@ -1,24 +1,24 @@
 {
   "schemaVersion": 1,
   "appId": "com.pmstudio.xgram",
-  "generatedAt": "2026-12-11T16:37:55Z",
+  "generatedAt": "2026-12-11T19:54:43Z",
   "channels": {
     "stable": null,
     "beta": {
-      "versionName": "1.0.255",
-      "versionCode": 10255,
+      "versionName": "1.0.256",
+      "versionCode": 10256,
       "channel": "beta",
       "updatePolicy": "optional",
       "showUpdate": true,
       "releaseNotes": [
         "Performance and stability improvements"
       ],
-      "apkUrl": "https://github.com/Star-AI-2026/Xgram_Android_Download/releases/download/xgram-android-beta-v1.0.255-10255/Xgram-1.0.255-beta.apk",
-      "apkFileName": "Xgram-1.0.255-beta.apk",
-      "apkSizeBytes": 4694245,
-      "sha256": "7b6971dda282968e7af38817c4f669947bdaea4402e78b4395aa43a264925a19",
-      "releaseUrl": "https://github.com/Star-AI-2026/Xgram_Android_Download/releases/tag/xgram-android-beta-v1.0.255-10255",
-      "publishedAt": "2026-12-11T16:37:55Z"
+      "apkUrl": "https://github.com/Star-AI-2026/Xgram_Android_Download/releases/download/xgram-android-beta-v1.0.256-10256/Xgram-1.0.256-beta.apk",
+      "apkFileName": "Xgram-1.0.256-beta.apk",
+      "apkSizeBytes": 5123344,
+      "sha256": "50013be5a1a35216d936275c497702e356eb8d9cbfcfa08e71691a7521f6f31f",
+      "releaseUrl": "https://github.com/Star-AI-2026/Xgram_Android_Download/releases/tag/xgram-android-beta-v1.0.256-10256",
+      "publishedAt": "2026-12-11T19:54:43Z"
     }
   }
 }
